@@ -38,6 +38,8 @@ mod ui;
 mod sync;
 #[path = "multi.rs"]
 mod multi;
+#[path = "homebox.rs"]
+mod homebox;
 #[path = "tabdrag.rs"]
 pub mod tabdrag;
 
@@ -358,7 +360,7 @@ enum Hit {
     Tab(u64), TabClose(u64), TabAudio(u64), NewTab, Back, Forward, Reload, Home, Star, Reader, Translate, Media, Menu, Omni, Tool(u8),
     Mark(usize), Folder(usize), MoreMarks(usize), Wall, Row(usize), RowDel(usize), ClearHistory, AddMark,
     Close, Max, Min, Meter, Burn, Shield, Nav(usize), Set(u8, u8), Group(u8),
-    Downloads, PickDns, Upgrade, NoNews, Dl(usize, u8), Ext(usize, u8), Intro(u8), Login, Logout, Me, DrawerOpen, DrawerShut, Scrollbar, DlCat(u8), DlSearch, DlClear, DlFolder,
+    Downloads, PickDns, Upgrade, NoNews, Dl(usize, u8), Ext(usize, u8), Intro(u8), Login, Logout, Me, DrawerOpen, DrawerShut, Scrollbar, DlCat(u8), DlSearch, DlClear, DlFolder, HomeSearch, HomePlus, HomeMic, HomeLens, HomeAi,
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -521,6 +523,8 @@ pub struct App {
     drawer_at: Instant,
     /// Dragging the scroll bar: where it started (mouse y, scroll position).
     bar_drag: Option<(i32, i32)>,
+    /// The input box is inside the search box of the new tab page.
+    home_typing: bool,
     /// Downloads page: file type shown, and what was typed into the search box.
     dl_cat: u8,
     dl_filter: String,
@@ -780,7 +784,7 @@ impl App {
         let (tr_tx, tr_rx) = std::sync::mpsc::channel();
         let (media_tx, media_rx) = std::sync::mpsc::channel();
         let mut app = Self {
-            hwnd, edit, popup, private, set, marks, secondary: false, split: None, seen_files: [None; 5], bar_drag: None, dl_cat: 0, dl_filter: String::new(), tabdrag: None, drop_at: None, drawer: false, drawer_at: Instant::now() - Duration::from_secs(1),
+            hwnd, edit, popup, private, set, marks, secondary: false, split: None, seen_files: [None; 5], bar_drag: None, home_typing: false, dl_cat: 0, dl_filter: String::new(), tabdrag: None, drop_at: None, drawer: false, drawer_at: Instant::now() - Duration::from_secs(1),
             mark_dir: String::new(),
             mark_for: 0,
             last_row: std::cell::Cell::new((i32::MIN, 0)),
@@ -1190,6 +1194,7 @@ impl App {
     }
 
     fn focus_url(&mut self) {
+        self.leave_home_box();
         unsafe {
             let _ = SetFocus(Some(self.edit));
             SendMessageW(self.edit, 0x00B1 /* EM_SETSEL */, Some(WPARAM(0)), Some(LPARAM(-1)));
@@ -2332,7 +2337,13 @@ impl App {
                 }
                 paint = false;
             }
-            Ev::UrlBlur => self.hide_suggest(),
+            Ev::UrlBlur => {
+                self.hide_suggest();
+                // A right-click menu takes the focus for a moment; the box stays where it is then.
+                if self.pop.is_none() && self.modals.is_empty() {
+                    self.leave_home_box();
+                }
+            }
             Ev::SuggestClick(y) => {
                 let i = (y / self.s(40)).max(0) as usize;
                 if let Some(b) = self.sugg.get(i) {
@@ -2976,21 +2987,30 @@ impl App {
                 t.seen = Instant::now();
             }
         }
+        if self.tabs[active].page != Page::Home && self.home_typing {
+            self.home_typing = false;
+            self.typed = false;
+            self.shown_url.1 = "\0".into();
+        }
         let o = self.omni_rect(r.right);
-        let h = self.s(19);
-        let reserve = self.s(34) + self.omni_icons();
-        let w = (o.right - o.left - reserve - self.offer_w).max(0);
-        let x = side_x(o.left + self.s(34), w, r.right);
-        unsafe {
-            let _ = SetWindowPos(self.edit, None, x, o.top + (o.bottom - o.top - h) / 2, w, h, SWP_NOZORDER | SWP_NOACTIVATE);
-            let want = !self.bar_hidden();
-            if IsWindowVisible(self.edit).as_bool() != want && !min {
-                let _ = ShowWindow(self.edit, if want { SW_SHOWNA } else { SW_HIDE });
+        if self.home_typing {
+            self.place_home_edit();
+        } else {
+            let h = self.s(19);
+            let reserve = self.s(34) + self.omni_icons();
+            let w = (o.right - o.left - reserve - self.offer_w).max(0);
+            let x = side_x(o.left + self.s(34), w, r.right);
+            unsafe {
+                let _ = SetWindowPos(self.edit, None, x, o.top + (o.bottom - o.top - h) / 2, w, h, SWP_NOZORDER | SWP_NOACTIVATE);
+                let want = !self.bar_hidden();
+                if IsWindowVisible(self.edit).as_bool() != want && !min {
+                    let _ = ShowWindow(self.edit, if want { SW_SHOWNA } else { SW_HIDE });
+                }
             }
         }
         let t = &self.tabs[active];
         let now = (t.id, t.address().to_string());
-        if now != self.shown_url && !(self.typed && now.0 == self.shown_url.0) {
+        if !self.home_typing && now != self.shown_url && !(self.typed && now.0 == self.shown_url.0) {
             self.set_edit(&now.1);
             self.shown_url = now;
         }
@@ -3050,8 +3070,14 @@ impl App {
         let mut r = RECT::default();
         unsafe {
             let _ = GetClientRect(self.hwnd, &mut r);
-            let o = self.omni_rect(r.right);
-            let mut p = POINT { x: side_x(o.left, o.right - o.left, r.right), y: o.bottom + self.s(2) };
+            let (o, x) = match self.home_rect().filter(|_| self.in_home_box()) {
+                Some(b) => (b, b.left),
+                None => {
+                    let o = self.omni_rect(r.right);
+                    (o, side_x(o.left, o.right - o.left, r.right))
+                }
+            };
+            let mut p = POINT { x, y: o.bottom + self.s(2) };
             let _ = ClientToScreen(self.hwnd, &mut p);
             let h = self.s(40) * self.sugg.len() as i32;
             let _ = SetWindowPos(self.popup, Some(HWND_TOP), p.x, p.y, o.right - o.left, h, SWP_NOACTIVATE | SWP_SHOWWINDOW);
@@ -3302,6 +3328,11 @@ impl App {
             Hit::DlClear => self.dl_clear(),
             Hit::DlFolder => self.dl_folder(),
             Hit::Scrollbar => {}
+            Hit::HomeSearch => self.focus_home(),
+            Hit::HomePlus => self.open_add_mark(),
+            Hit::HomeMic => self.dictate(),
+            Hit::HomeLens => self.navigate("https://lens.google.com/"),
+            Hit::HomeAi => self.ai_mode(),
             Hit::Upgrade => self.upgrade(),
             Hit::NoNews => self.news = None,
             Hit::PickDns => self.handle(Ev::Section(1)),

@@ -569,6 +569,9 @@ impl App {
                 p.place(whole, side, 0);
             }
             self.paint_scrollbar(&Canvas::new(whole));
+            if self.in_home_box() {
+                self.place_home_edit();
+            }
         }
         if top > 0 {
             // Parts of the page scrolled under the toolbar must not catch clicks.
@@ -737,7 +740,7 @@ impl App {
         }
 
         let o = self.omni_rect(full_w);
-        let focused = unsafe { GetFocus() } == self.edit;
+        let focused = !self.home_typing && unsafe { GetFocus() } == self.edit;
         if focused {
             c.round(&inset(&o, -s(2)), s(19), op(ac));
         } else if self.glow(Hit::Omni) > 0.0 {
@@ -745,6 +748,9 @@ impl App {
         }
         c.round(&o, s(17), op(k.field));
         self.hits.push((o, Hit::Omni));
+        if self.home_typing {
+            c.text(tr("Cari di web atau ketik alamat"), &rect(o.left + s(36), o.top, (o.right - o.left - s(80)).max(0), o.bottom - o.top), &self.fonts.bold, k.dim, LEFT);
+        }
         let (g, fg) = match page {
             Page::Web if burn => ("\u{ECAD}", 0xffa63a),
             Page::Web if url.starts_with("https://") => ("\u{E72E}", ac),
@@ -1175,9 +1181,9 @@ impl App {
             shadow(&line, rect(0, y + s(112), w, s(26)), &self.fonts.bold);
         }
 
-        let bw = s(584).min(w - s(40));
-        let b = rect((w - bw) / 2, y + s(164), bw, s(46));
-        let v = self.glow(Hit::Omni);
+        let bw = s(680).min(w - s(40));
+        let b = rect((w - bw) / 2, y + s(164), bw, s(56));
+        let v = self.glow(Hit::HomeSearch);
         // The name sits above the search box when the clock is off.
         if !self.part(CLOCK) {
             if self.dark || !plain {
@@ -1187,11 +1193,36 @@ impl App {
                 shadow("Salys", rect(0, y + s(104), w, s(44)), &self.fonts.head);
             }
         }
-        c.round(&inset(&b, -1), s(24), op(lerp(k.hover, ga & 0xffffff, v)));
-        c.round(&b, s(23), op(if plain { k.bar } else { k.field }));
-        c.text("\u{E721}", &rect(b.left + s(14), b.top, s(24), s(46)), &self.fonts.icon, k.dim, CENTER);
-        c.text(tr("Cari di web atau ketik alamat"), &rect(b.left + s(48), b.top, bw - s(64), s(46)), &self.fonts.bold, k.dim, LEFT);
-        self.hits.push((b, Hit::Omni));
+        let typing = self.home_typing;
+        if typing {
+            c.round(&inset(&b, -s(2)), s(30), op(self.ac()));
+        } else {
+            c.round(&inset(&b, -1), s(29), op(lerp(k.hover, k.dim, v * 0.6)));
+        }
+        c.round(&b, s(28), op(k.field));
+        self.hits.push((b, Hit::HomeSearch));
+        // "+" adds a shortcut.
+        let plus = rect(b.left + s(10), b.top + s(9), s(38), s(38));
+        self.button(&c, plus, "\u{E710}", Hit::HomePlus, true, None);
+        if !typing {
+            c.text(tr("Cari di web atau ketik alamat"), &rect(b.left + s(56), b.top, bw - s(160), s(56)), &self.fonts.bold, k.dim, LEFT);
+        }
+        let wide = bw >= s(480);
+        let mut end = b.right - s(10);
+        if wide {
+            let label = tr("Mode AI");
+            let cw = c.text_width(label, &self.fonts.semi) + s(52);
+            let chip = rect(end - cw, b.top + s(9), cw, s(38));
+            c.round(&chip, s(19), op(lerp(k.field, k.hover, 0.6 + self.glow(Hit::HomeAi) * 0.4)));
+            c.text("\u{E721}", &rect(chip.left + s(12), chip.top, s(20), s(38)), &self.fonts.icon, self.ac(), CENTER);
+            c.text(label, &rect(chip.left + s(38), chip.top, cw - s(42), s(38)), &self.fonts.semi, k.text, LEFT);
+            self.hits.push((chip, Hit::HomeAi));
+            end -= cw + s(8);
+        }
+        for (glyph, hit) in [("\u{E722}", Hit::HomeLens), ("\u{E720}", Hit::HomeMic)] {
+            self.button(&c, rect(end - s(38), b.top + s(9), s(38), s(38)), glyph, hit, true, None);
+            end -= s(42);
+        }
 
         let tiles = entries(&self.marks, "");
         let n = if self.part(TILES) { tiles.len().min(12) } else { 0 };

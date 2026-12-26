@@ -532,3 +532,4 @@ Lainnya|Other|Otros|Other|Other|Other
 Tampilkan semua unduhan|Show all downloads|Ver todas las descargas|Show all downloads|Show all downloads|Show all downloads
 Cari unduhan|Search downloads|Buscar en descargas|Search downloads|Search downloads|Search downloads
 Edit|Edit|Editar|Edit|Edit|Edit
+Mode AI|AI Mode|Modo IA|AI Mode|AI Mode|AI Mode
