@@ -1,81 +1,104 @@
-<p align="center"><img src="images/icon.png" width="128" alt="Ikon Madify"></p>
+<p align="center"><img src="images/icon.png" width="128" alt="Madify icon"></p>
 
 <h1 align="center">Madify</h1>
 
-<p align="center"><b>Browser ringan untuk Windows 10 dan 11, ditulis dengan Rust.</b></p>
+<p align="center"><b>A lightweight web browser for Windows 10 and 11, written in Rust.</b></p>
 
 <p align="center">
-  <a href="https://github.com/madriztra/Madify/releases/latest/download/Madify-Setup.exe"><b>Unduh untuk Windows</b></a>
-  &nbsp;·&nbsp; <a href="https://getmadify.github.io/">Website</a>
-  &nbsp;·&nbsp; <a href="https://getmadify.github.io/guide.html">Panduan</a>
-  &nbsp;·&nbsp; <a href="README.md">English</a>
+  <a href="https://github.com/madriztra/Madify/releases/latest"><img src="https://img.shields.io/github/v/release/madriztra/Madify?color=e02a55&label=version" alt="Latest version"></a>
+  <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-ff7a2f" alt="Windows 10 and 11">
+  <img src="https://img.shields.io/badge/installer-4.2%20MB-ffa63a" alt="Installer size 4.2 MB">
 </p>
 
-![Madify, browser ringan untuk Windows, dengan gunung api di beranda](images/home.png)
+<p align="center">
+  <a href="https://github.com/madriztra/Madify/releases/latest/download/Madify-Setup.exe"><b>Download for Windows</b></a>
+  &nbsp;·&nbsp; <a href="https://getmadify.github.io/">Website</a>
+  &nbsp;·&nbsp; <a href="https://getmadify.github.io/guide.html">Guide</a>
+  &nbsp;·&nbsp; <a href="README.id.md">Bahasa Indonesia</a>
+</p>
 
-**Madify adalah browser gratis dan ringan untuk Windows 10 dan Windows 11.** Ada 12 tema warna, DNS terenkripsi, pemblokir iklan dan pelacak, pengelola unduhan, dan tab privat yang menutup sendiri.
+![Madify, a lightweight web browser for Windows, showing its volcano home page](images/home.png)
 
-## Dibangun dengan
+**Madify is a free, lightweight web browser for Windows 10 and Windows 11.** It has 12 color themes, encrypted DNS, ad and tracker blocking, a download manager, and private tabs that close themselves.
 
-- **Rust** — seluruh browser: jendela, tab, menu, pengaturan, beranda
-- **Win32 API + GDI+** — jendela native dan antarmuka yang digambar sendiri
-- **Microsoft WebView2 (Chromium)** — merender halaman web; sudah ada di Windows 11
-- **WinHTTP** — cek pembaruan dan unduhan
-- **Chrome Web Store (CRX3)** — memasang ekstensi
+[Features](#signature-features) · [Install](#install) · [Shortcuts](#shortcuts) · [Privacy](#privacy) · [FAQ](#faq) · [Source](https://github.com/madriztra/Madify-Source) · [Changelog](CHANGELOG.md)
 
-## Fitur khas
+## Why Madify
+
+The whole app, from tabs to settings, is native Rust, about 3.6 MB. Nearly half of that is the ad blocker lists. Web pages are rendered by Microsoft's WebView2 (Chromium), which Windows 11 already includes, so sites work the way you expect. The web engine only starts when you open a website.
+
+## Built with
+
+- **Rust** — the entire browser: window, tabs, menus, settings, home page
+- **Win32 API + GDI+** — the native window and its own-drawn interface
+- **Microsoft WebView2 (Chromium)** — renders web pages; included with Windows 11
+- **WinHTTP** — update checks and downloads
+- **Chrome Web Store (CRX3)** — installing extensions
+
+## Signature features
 
 | | |
 | --- | --- |
-| **Kawah Hidup** | Gunung api di beranda. Lavanya membesar saat memori naik, dan langitnya mengikuti jam. |
-| **Tab Bara** | Tab privat yang menutup sendiri beserta riwayat dan cookie-nya setelah 5 sampai 60 menit. Login di tab biasa tetap aman. |
-| **Meter Api** | Pemakaian memori langsung di toolbar. Satu klik menidurkan semua tab lain tanpa menutupnya. |
-| **Batas memori** | Tentukan batasnya. Kalau terlewati, tab yang tidak sedang dilihat langsung ditidurkan. |
+| **Living Crater** | A volcano on your home page. Its lava grows as memory use rises, and its sky follows the time of day. |
+| **Ember tab** | A private tab that burns itself, its history, and its cookies after 5 to 60 minutes. Your normal tabs stay signed in. |
+| **Fire meter** | Live memory use in the toolbar. One click puts every other tab to sleep without closing it. |
+| **Memory limit** | Choose a ceiling. Past it, tabs you are not looking at go to sleep right away. |
 
-## Fitur lainnya
+## Everything else
 
-- 12 tema, 6 wallpaper bawaan atau gambar sendiri, mode gelap, dan mode terang yang lembut
-- Unduhan dengan kecepatan asli, sisa waktu, jeda, lanjutkan, dan folder pilihan sendiri
-- Unduh media untuk berkas video dan audio langsung serta HLS (bukan YouTube atau media ber-DRM)
-- DNS terenkripsi: Google, Cloudflare, Quad9, AdGuard, OpenDNS, CleanBrowsing, atau server sendiri
-- Pemblokir iklan dan pelacak dari [EasyList dan EasyPrivacy](https://easylist.to/), plus iklan YouTube dan Spotify. Tab pop-up dan halaman penipuan yang dikenal juga dicegah
-- Terjemahan halaman langsung di tempat, ke 22 bahasa (`Alt+T`)
-- Ekstensi dari Chrome Web Store, berkas `.crx`, atau folder
-- Zoom per situs, dan pilihan menggelapkan situs yang tidak punya mode gelap
-- Mode warna AMOLED, tampilan ringkas, ukuran tampilan 90% sampai 150%, serta toolbar dan halaman awal yang bisa diatur
-- Daftar situs yang tidak pernah ditidurkan
-- Profil, grup tab, tab tersemat, dan tab vertikal yang terbuka saat disentuh kursor
-- Impor kata sandi dari berkas CSV
-- Sinkron bookmark, riwayat, dan pengaturan lewat Google Drive milikmu (opsional)
-- Notifikasi situs di Windows, untuk situs yang kamu izinkan
-- Pintasan yang bisa diubah dan mesin pencari sendiri
-- Folder bookmark, serta impor dan ekspor bookmark
-- Bahasa Indonesia, English, Español, 中文, العربية (tampilan kanan ke kiri), Tiếng Việt, dan Русский
-- Bookmark, riwayat, jendela privat, zoom, cetak, cari di halaman, dan pemulihan sesi
+- **12 themes** that recolor the whole window, with dark mode, AMOLED black, and a soft light mode
+- **6 built-in wallpapers**, or your own image
+- **Downloads** with real speed, time left, pause, resume, and a folder of your choice
+- **Media downloads** for direct video and audio files and HLS streams (not YouTube or DRM-protected media)
+- **Encrypted DNS**: Google, Cloudflare, Quad9, AdGuard, OpenDNS, CleanBrowsing, or your own server
+- **Ad and tracker blocking** built from [EasyList and EasyPrivacy](https://easylist.to/), plus YouTube and Spotify ads. Pop-up tabs and known scam pages are stopped too
+- **Page translation** right in place, in 22 languages
+- **Extensions** from the Chrome Web Store, a `.crx` file, or a folder
+- **Profiles**, tab groups, pinned tabs, and vertical tabs that open on hover
+- **Customizable toolbar and start page**, a compact layout, and an interface size from 90% to 150%
+- **Sites that never sleep**, for music, chat, and long-running pages
+- **Password import** from a CSV file
+- **Optional sync** of bookmarks, history, and settings through your own Google Drive
+- **Website notifications** in Windows, for sites you allow
+- **Shortcuts you can change**, and your own search engines
+- **Bookmark folders** you can drag into order, with import from other browsers and export
+- **Seven languages:** English, Indonesia, Español, 中文, العربية (with a right-to-left layout), Tiếng Việt, Русский
+- **Zoom for each site**, and an option to darken sites without a dark mode
+- Bookmarks, history, private windows, print, find in page, and session restore
+- Update notices inside the browser, checked against the release's SHA-256 before installing
 
-![Pengaturan tema Madify](images/themes.png)
+<table>
+  <tr>
+    <td><img src="images/themes.png" alt="Madify settings with 12 browser themes"></td>
+    <td><img src="images/downloads.png" alt="Madify download manager with real speed and time left"></td>
+  </tr>
+  <tr>
+    <td><img src="images/dns.png" alt="Encrypted DNS settings in the Neon theme"></td>
+    <td><img src="images/light.png" alt="Madify light mode in the Ocean theme"></td>
+  </tr>
+</table>
 
-## Pasang
+## Install
 
-1. Unduh **Madify-Setup.exe** dari [rilis terbaru](https://github.com/madriztra/Madify/releases/latest).
-2. Buka, pilih **Indonesia**, lalu **Pasang sekarang**. Tidak perlu hak administrator.
-3. Kalau Madify sudah terpasang, installer akan mendeteksinya dan menawarkan pembaruan.
+1. Download **Madify-Setup.exe** from the [latest release](https://github.com/madriztra/Madify/releases/latest).
+2. Open it and choose **Install now**. No administrator rights are needed.
+3. If Madify is already installed, the installer finds it and offers to update it.
 
-Madify belum punya tanda tangan digital, jadi Windows SmartScreen bisa memunculkan peringatan. Cocokkan SHA-256 berkasnya dengan halaman rilis sebelum memilih **More info → Run anyway**.
+Madify is not code-signed yet, so Windows SmartScreen may show a warning. Compare the file's SHA-256 with the one on the release page before choosing **More info → Run anyway**.
 
-Microsoft sudah memeriksa installer 1.2.1 dan memutuskan berkas itu bukan malware. Sejak 1.2.1 berkas rilis dibangun secara terbuka oleh GitHub Actions, jadi asalnya bisa dicek dengan [GitHub CLI](https://cli.github.com/):
+Microsoft reviewed the 1.2.1 installer and decided it is not malware. Since 1.2.1 the release files are built in public by GitHub Actions, so you can check that your download comes from the source code with the [GitHub CLI](https://cli.github.com/):
 
 ```powershell
 gh attestation verify Madify-Setup.exe --repo madriztra/Madify-Source
 ```
 
-### Versi portable
+### Portable version
 
-Unduh **Madify-Portable.zip** dari [rilis terbaru](https://github.com/madriztra/Madify/releases/latest), ekstrak, lalu jalankan `Madify.exe`. Datamu tersimpan di folder `data` di sebelahnya.
+Download **Madify-Portable.zip** from the [latest release](https://github.com/madriztra/Madify/releases/latest), unzip it, and run `Madify.exe`. Your data stays in the `data` folder next to it.
 
-### Pasang lewat PowerShell
+### Install from PowerShell
 
-Versi 1.0.1 ke atas bisa dipasang tanpa jendela:
+Version 1.0.1 and later can install without a window:
 
 ```powershell
 $f = "$env:TEMP\Madify-Setup.exe"
@@ -84,26 +107,77 @@ Get-FileHash $f
 Start-Process $f --silent -Wait
 ```
 
-`Get-FileHash` menampilkan SHA-256, supaya bisa kamu cocokkan dengan halaman rilis. Perintah yang sama juga dipakai untuk memperbarui. Tutup Madify dulu.
+`Get-FileHash` prints the SHA-256, so you can compare it with the release page. Run the same commands to update. Close Madify first.
 
-**Kebutuhan:** Windows 10 atau 11 (64-bit) dan [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/), yang sudah ada di Windows 11.
+### Remove
 
-## Segera hadir: Madify Engine
+To remove Madify, open **Settings → Apps → Installed apps** in Windows. Your bookmarks and history stay unless you choose to delete them.
 
-Kami sedang menjajaki perpindahan dari Microsoft WebView2 ke mesin web buatan sendiri, **Madify Engine**, di pembaruan mendatang. Masih tahap awal dan belum ada tanggal rilisnya.
+**Requirements:** Windows 10 or 11 (64-bit) and the [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/), included in Windows 11.
 
-## Linux dan macOS
+![Madify installer](images/installer.png)
 
-Belum tersedia. Versi [Linux](https://github.com/madriztra/Madify/issues/1) direncanakan dan versi [macOS](https://github.com/madriztra/Madify/issues/2) masih dipertimbangkan, keduanya belum punya tanggal rilis. Beri 👍 di issue yang kamu inginkan.
+## Shortcuts
 
-## Privasi
+| Keys | Action |
+| --- | --- |
+| `Ctrl+T` / `Ctrl+W` / `Ctrl+Shift+T` | New tab / close / reopen |
+| `Ctrl+Shift+E` | Ember tab |
+| `Ctrl+Shift+N` | Private window |
+| `Ctrl+Tab` | Switch tab |
+| `Ctrl+L` | Address bar |
+| `Ctrl+Shift+V` | Paste and go, in the address bar |
+| `Ctrl+Enter` | Complete a name with `www.` and `.com`, in the address bar |
+| `Ctrl+D` / `Ctrl+Shift+O` | Bookmark this page / all bookmarks |
+| `Ctrl+H` / `Ctrl+J` | History / downloads |
+| `Ctrl+F` | Find in page |
+| `Ctrl+S` | Save page |
+| `Alt+T` | Translate this page, or show the original |
+| `F11`, then `F11` or `Esc` | Enter and leave full screen |
 
-Bookmark, riwayat, dan pengaturan tetap di komputermu, kecuali kamu menyalakan sinkron, yang menyimpan salinannya di Google Drive milikmu. Madify tidak mengumpulkan data pemakaian. Satu-satunya server Madify hanya mengurus login Google dan sinkron, dan tidak menerima kata sandi, bookmark, atau riwayatmu. Saat kamu menerjemahkan halaman atau teks pilihan, teksnya dikirim ke Google Translate. Baca [kebijakan privasi](https://getmadify.github.io/privacy.html).
+You can change most of these in **Settings → Shortcuts**.
 
-## Masukan
+## Privacy
 
-Ada masalah atau ide? [Buat issue](https://github.com/madriztra/Madify/issues/new/choose), boleh dalam bahasa Indonesia. Mau bantu kodenya? Madify kini open source di [madriztra/Madify-Source](https://github.com/madriztra/Madify-Source) — lihat [cara berkontribusi](CONTRIBUTING.md).
+Bookmarks, history, and settings stay on your computer unless you turn on sync, which keeps a copy in your own Google Drive. Madify collects no usage data. Its only server handles Google sign-in and sync, and never receives your password, bookmarks, or history. It contacts GitHub to look for new versions, and you can turn that off in **Settings → About**. When you translate a page or selected text, that text is sent to Google Translate. The WebView2 engine is made by Microsoft and follows Microsoft's own privacy terms. Read the full [privacy policy](https://getmadify.github.io/privacy.html).
+
+## FAQ
+
+**Is Madify free?**
+Yes. It has no ads of its own or paid features, and you do not need an account.
+
+**Is Madify a Chromium browser?**
+Web pages are rendered by Microsoft WebView2, which is based on Chromium. The window, tabs, menus, settings, and home page are Madify's own Rust code.
+
+**Is Madify open source?**
+Yes. Madify is open source under the [MIT license](https://github.com/madriztra/Madify-Source/blob/main/LICENSE). The full source code is at [madriztra/Madify-Source](https://github.com/madriztra/Madify-Source), and contributions are welcome. This repository holds the releases, documentation, and issue tracker.
+
+**How much memory does it use?**
+Before you open a website, only the small Madify app is running. After that, memory depends on the sites you open. The fire meter shows the current total, and the memory limit puts idle tabs to sleep.
+
+**Does it block ads?**
+It blocks ads and trackers with EasyList and EasyPrivacy, and hides YouTube and Spotify ads. Spotify audio ads mixed into the music stream cannot be removed.
+
+**Can I change the DNS server?**
+Yes, in **Settings → DNS**. Only Madify uses it, so your Windows settings stay the same.
+
+**Does it run on macOS or Linux?**
+Not yet. [Linux](https://github.com/madriztra/Madify/issues/1) is planned and [macOS](https://github.com/madriztra/Madify/issues/2) is under consideration, with no release date for either. Add a 👍 to the one you want.
+
+## Coming soon: Madify Engine
+
+We are exploring a move from Microsoft WebView2 to our own web engine, **Madify Engine**, in a future update. It is still early and there is no release date yet.
+
+## Not included yet
+
+More than one normal window.
+
+## Feedback
+
+If Madify is useful to you, a star helps other people find it.
+
+Found a problem or have an idea? [Open an issue](https://github.com/madriztra/Madify/issues/new/choose). Want to help with the code? Madify is open source at [madriztra/Madify-Source](https://github.com/madriztra/Madify-Source) — see [how to contribute](CONTRIBUTING.md) and [how to report a security problem](SECURITY.md).
 
 ---
 
-© 2026 madriztra. Madify open source di bawah [lisensi MIT](https://github.com/madriztra/Madify-Source/blob/main/LICENSE); kode sumbernya ada di [madriztra/Madify-Source](https://github.com/madriztra/Madify-Source). Repo ini berisi rilis, dokumentasi, dan pelacak issue.
+© 2026 madriztra. Madify is open source under the [MIT license](https://github.com/madriztra/Madify-Source/blob/main/LICENSE); the source code is at [madriztra/Madify-Source](https://github.com/madriztra/Madify-Source). This repository holds the releases, documentation, and issue tracker.
