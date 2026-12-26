@@ -129,24 +129,26 @@ pub struct Item {
     ev: Option<Ev>,
 }
 
-enum Kind {
+pub(super) enum Kind {
     Menu(Vec<Item>),
     /// Text, label of the main button, action, and whether there is a Cancel button.
     Ask(String, &'static str, Option<Ev>, bool),
     /// Dialog for adding a bookmark by hand, with two input boxes.
-    AddMark { title: HWND, url: HWND },
+    AddMark { title: HWND, url: HWND, edit: Option<usize> },
+    /// The download list that drops down from the toolbar.
+    Dls,
     /// Dialog for renaming a tab group, with one input box.
     Rename { edit: HWND, group: u8 },
 }
 
 pub struct Pop {
-    kind: Kind,
-    sel: i32,
-    tag: u8,
-    w: i32,
-    h: i32,
+    pub(super) kind: Kind,
+    pub(super) sel: i32,
+    pub(super) tag: u8,
+    pub(super) w: i32,
+    pub(super) h: i32,
     /// DPI and fonts for a menu that would otherwise be taller than the screen.
-    small: Option<(i32, Fonts)>,
+    pub(super) small: Option<(i32, Fonts)>,
 }
 
 pub fn lerp(a: u32, b: u32, t: f32) -> u32 {
@@ -566,6 +568,7 @@ impl App {
                 self.hits.iter_mut().for_each(|(r, _)| (r.left, r.right) = (r.left + side, r.right + side));
                 p.place(whole, side, 0);
             }
+            self.paint_scrollbar(&Canvas::new(whole));
         }
         if top > 0 {
             // Parts of the page scrolled under the toolbar must not catch clicks.
@@ -586,6 +589,28 @@ impl App {
             self.scroll = self.scroll_max;
             post(Ev::Anim);
         }
+    }
+
+    /// Track and thumb of the page's scroll bar: (track, thumb).
+    pub(super) fn scroll_bar(&self) -> Option<(RECT, RECT)> {
+        let a = self.content;
+        let view = a.bottom - a.top;
+        if self.scroll_max <= 0 || view <= 0 {
+            return None;
+        }
+        let h = ((view as i64 * view as i64 / (view + self.scroll_max) as i64) as i32).max(self.s(40)).min(view);
+        let y = a.top + (self.scroll.clamp(0, self.scroll_max) as i64 * (view - h) as i64 / self.scroll_max as i64) as i32;
+        let track = RECT { left: a.right - self.s(14), top: a.top, right: a.right, bottom: a.bottom };
+        Some((track, RECT { left: track.left + self.s(3), top: y, right: track.right - self.s(3), bottom: y + h }))
+    }
+
+    fn paint_scrollbar(&mut self, c: &Canvas) {
+        let drawer = self.drawer && self.tabs[self.active].page == Page::Settings;
+        let Some((track, thumb)) = self.scroll_bar().filter(|_| !drawer) else { return };
+        let k = self.col();
+        let strong = self.bar_drag.is_some() || self.hover == Some(Hit::Scrollbar);
+        c.round(&thumb, (thumb.right - thumb.left) / 2, op(lerp(k.page, k.dim, if strong { 0.85 } else { 0.5 })));
+        self.hits.push((track, Hit::Scrollbar));
     }
 
     fn paint_chrome(&mut self, buf: &Surface, w: i32) {
@@ -779,7 +804,7 @@ impl App {
             self.button(&c, rect(px, y, s(34), s(34)), "\u{EA86}", Hit::Ext(0, super::ext::PUZZLE), true, None);
         }
         if pw > 0 {
-            self.paint_dl_pill(&c, rect(w - tail - pw, y + s(1), pw - s(8), s(32)));
+            self.paint_dl_pill(&c, rect(w - tail - pw, y, s(34), s(34)));
         }
         if self.tool(METER) {
             self.paint_meter(&c, rect(w - tail, y + s(1), s(98), s(32)));
@@ -1155,7 +1180,12 @@ impl App {
         let v = self.glow(Hit::Omni);
         // The name sits above the search box when the clock is off.
         if !self.part(CLOCK) {
-            shadow("Salys", rect(0, y + s(36), w, s(72)), &self.fonts.clock);
+            if self.dark || !plain {
+                c.wordmark(w / 2, y + s(4), s(250));
+            } else {
+                c.logo(w / 2 - s(38), y + s(20), s(76));
+                shadow("Salys", rect(0, y + s(104), w, s(44)), &self.fonts.head);
+            }
         }
         c.round(&inset(&b, -1), s(24), op(lerp(k.hover, ga & 0xffffff, v)));
         c.round(&b, s(23), op(if plain { k.bar } else { k.field }));
@@ -2044,7 +2074,7 @@ impl App {
                     let Some(b) = self.marks.get(i) else { continue };
                     let v = vec![
                         item("\u{E8A7}", "Buka di tab baru", "", Some(Ev::Go(b.url.clone()))),
-                        item("\u{E8AC}", "Ganti nama", "", Some(Ev::MarkRename(i))),
+                        item("\u{E70F}", "Edit", "", Some(Ev::MarkRename(i))),
                         item("\u{E8DE}", "Pindahkan ke folder", "", Some(Ev::MoveMenu(i))),
                         sep(),
                         item("\u{E74D}", "Hapus bookmark", "", Some(Ev::DelBookmark(i))),
@@ -2175,6 +2205,11 @@ impl App {
                         item("\u{E8B7}", "Muat dari folder", "", Some(Ev::LoadFolder)),
                     ];
                     self.open_menu(v, 260, 10, Some(Hit::Ext(0, super::ext::LOAD)));
+                }
+                Modal::DlPop => self.open_dl_pop(),
+                Modal::AskDelFile(f) => {
+                    let text = trf("Hapus berkas {} dari komputer?", &[&std::path::Path::new(&f).file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()]);
+                    self.open_ask(text, "Hapus", Some(Ev::DelFile(f)), true);
                 }
                 Modal::EditMenu => {
                     let (mut a, mut b) = (0u32, 0u32);
@@ -2371,28 +2406,71 @@ impl App {
 
     /// Dialog for adding a bookmark by hand: two native EDIT boxes on top of the menu window.
     pub(super) fn open_add_mark(&mut self) {
-        let (w, h) = (self.s(430), self.s(226));
+        self.open_mark(None);
+    }
+
+    /// Dialog for a new bookmark, or for changing name and address of one.
+    pub(super) fn open_mark(&mut self, edit: Option<usize>) {
+        let (old_title, old_url) = edit.and_then(|i| self.marks.get(i)).map_or_else(Default::default, |m| (m.title.clone(), m.url.clone()));
+        let (w, h) = (self.s(440), self.s(260));
         let mut r = RECT::default();
         let _ = unsafe { GetWindowRect(self.hwnd, &mut r) };
         let p = POINT { x: (r.left + r.right - w) / 2, y: (r.top + r.bottom - h) / 2 };
-        let inst = HINSTANCE(unsafe { GetWindowLongPtrW(self.menu, GWLP_HINSTANCE) } as *mut _);
-        let mk = |y: i32| -> HWND {
-            unsafe {
-                CreateWindowExW(
-                    WINDOW_EX_STYLE(0), w!("EDIT"), None,
-                    WS_CHILD | WS_VISIBLE | WINDOW_STYLE(ES_AUTOHSCROLL as u32),
-                    self.s(20), y, w - self.s(40), self.s(30),
-                    Some(self.menu), None, Some(inst), None,
-                ).unwrap_or_default()
-            }
-        };
-        let (title, url) = (mk(self.s(50)), mk(self.s(120)));
-        for e in [title, url] {
-            unsafe { SendMessageW(e, WM_SETFONT, Some(WPARAM(self.fonts.ui.0 .0 as usize)), Some(LPARAM(1))); }
-        }
-        [title, url].into_iter().for_each(crate::edit_side);
-        self.show_pop(Pop { kind: Kind::AddMark { title, url }, sel: 1, tag: 0, w, h, small: None }, p);
+        let title = self.dialog_box(self.s(84), w, &old_title);
+        let url = self.dialog_box(self.s(152), w, &old_url);
+        self.show_pop(Pop { kind: Kind::AddMark { title, url, edit }, sel: 1, tag: 0, w, h, small: None }, p);
         let _ = unsafe { SetFocus(Some(title)) };
+    }
+
+    /// An input box of a dialog, with `text` selected.
+    fn dialog_box(&self, y: i32, w: i32, text: &str) -> HWND {
+        let inst = HINSTANCE(unsafe { GetWindowLongPtrW(self.menu, GWLP_HINSTANCE) } as *mut _);
+        let edit = unsafe {
+            CreateWindowExW(
+                WINDOW_EX_STYLE(0), w!("EDIT"), None,
+                WS_CHILD | WS_VISIBLE | WINDOW_STYLE(ES_AUTOHSCROLL as u32),
+                self.s(36), y, w - self.s(72), self.s(22),
+                Some(self.menu), None, Some(inst), None,
+            ).unwrap_or_default()
+        };
+        let hs = HSTRING::from(text);
+        unsafe {
+            SendMessageW(edit, WM_SETFONT, Some(WPARAM(self.fonts.ui.0 .0 as usize)), Some(LPARAM(1)));
+            SendMessageW(edit, WM_SETTEXT, None, Some(LPARAM(hs.as_ptr() as isize)));
+            SendMessageW(edit, 0x00B1, Some(WPARAM(0)), Some(LPARAM(-1)));
+        }
+        crate::edit_side(edit);
+        edit
+    }
+
+    /// The rounded frame behind an input box.
+    fn field_frame(&self, c: &Canvas, y: i32, w: i32) {
+        let k = self.col();
+        let r = rect(self.s(24), y - self.s(9), w - self.s(48), self.s(40));
+        c.round(&r, self.s(8), op(lerp(k.hover, k.dim, 0.35)));
+        c.round(&inset(&r, 1), self.s(7), op(k.field));
+    }
+
+    /// Cancel (outlined) and the main button (filled), at the bottom right.
+    fn dialog_buttons(&self, c: &Canvas, p: &Pop, ok: &str, cancel: bool) {
+        let k = self.col();
+        let b = self.ask_buttons(p);
+        for i in 0..2 {
+            if i == 0 && !cancel {
+                continue;
+            }
+            let (r, rad) = (b[i], (b[i].bottom - b[i].top) / 2);
+            if p.sel == i as i32 {
+                c.round(&inset(&r, -self.s(3)), rad + self.s(3), 0x60 << 24 | self.ac());
+            }
+            if i == 1 {
+                c.round(&r, rad, op(self.ac()));
+            } else {
+                c.round(&r, rad, op(lerp(k.hover, k.dim, 0.3)));
+                c.round(&inset(&r, 1), rad - 1, op(k.bar));
+            }
+            c.text(tr(if i == 1 { ok } else { "Batal" }), &r, &self.fonts.semi, if i == 1 { 0xffffff } else { self.ac() }, CENTER);
+        }
     }
 
     /// Name of the running profile ("default" = the main one).
@@ -2426,26 +2504,11 @@ impl App {
 
     /// Dialog with one input box: a group, profile, or bookmark folder name, depending on the marker.
     pub(super) fn open_name(&mut self, group: u8, text: &str) {
-        let (w, h) = (self.s(430), self.s(156));
+        let (w, h) = (self.s(440), self.s(192));
         let mut r = RECT::default();
         let _ = unsafe { GetWindowRect(self.hwnd, &mut r) };
         let p = POINT { x: (r.left + r.right - w) / 2, y: (r.top + r.bottom - h) / 2 };
-        let inst = HINSTANCE(unsafe { GetWindowLongPtrW(self.menu, GWLP_HINSTANCE) } as *mut _);
-        let edit = unsafe {
-            CreateWindowExW(
-                WINDOW_EX_STYLE(0), w!("EDIT"), None,
-                WS_CHILD | WS_VISIBLE | WINDOW_STYLE(ES_AUTOHSCROLL as u32),
-                self.s(20), self.s(50), w - self.s(40), self.s(30),
-                Some(self.menu), None, Some(inst), None,
-            ).unwrap_or_default()
-        };
-        let hs = HSTRING::from(text);
-        unsafe {
-            let _ = SendMessageW(edit, WM_SETFONT, Some(WPARAM(self.fonts.ui.0 .0 as usize)), Some(LPARAM(1)));
-            let _ = SendMessageW(edit, WM_SETTEXT, None, Some(LPARAM(hs.as_ptr() as isize)));
-            let _ = SendMessageW(edit, 0x00B1, Some(WPARAM(0)), Some(LPARAM(-1)));
-        }
-        crate::edit_side(edit);
+        let edit = self.dialog_box(self.s(84), w, text);
         self.show_pop(Pop { kind: Kind::Rename { edit, group }, sel: 1, tag: 0, w, h, small: None }, p);
         let _ = unsafe { SetFocus(Some(edit)) };
     }
@@ -2468,7 +2531,7 @@ impl App {
         self.show_pop(Pop { kind: Kind::Ask(text, ok, ev, cancel), sel, tag: 0, w, h, small: None }, p);
     }
 
-    fn show_pop(&mut self, pop: Pop, p: POINT) {
+    pub(super) fn show_pop(&mut self, pop: Pop, p: POINT) {
         let (w, h) = (pop.w, pop.h);
         // Dialogs with an EDIT box must not capture the mouse, so that the box can be clicked.
         let grab = !matches!(pop.kind, Kind::AddMark { .. } | Kind::Rename { .. });
@@ -2497,7 +2560,7 @@ impl App {
         }
         if let Some(p) = self.pop.take() {
             match &p.kind {
-                Kind::AddMark { title, url } => unsafe {
+                Kind::AddMark { title, url, .. } => unsafe {
                     let _ = DestroyWindow(*title);
                     let _ = DestroyWindow(*url);
                 },
@@ -2544,6 +2607,7 @@ impl App {
                 let b = self.ask_buttons(p);
                 (0..2).find(|i| (*i == 1 || *cancel) && hit(&b[*i as usize], x, y)).unwrap_or(-1)
             }
+            Kind::Dls => self.dl_pop_find(x, y, p.w, p.h),
             Kind::AddMark { .. } | Kind::Rename { .. } => {
                 let b = self.ask_buttons(p);
                 (0..2).find(|i| hit(&b[*i as usize], x, y)).unwrap_or(-1)
@@ -2609,14 +2673,22 @@ impl App {
             let _ = unsafe { InvalidateRect(Some(self.menu), None, false) };
             return;
         }
-        if let Some(Kind::AddMark { title, url }) = self.pop.as_ref().map(|p| &p.kind) {
-            let (te, ue) = (*title, *url);
+        if matches!(self.pop.as_ref().map(|p| &p.kind), Some(Kind::Dls)) {
+            self.dl_pop_choose(at);
+            return;
+        }
+        if let Some(Kind::AddMark { title, url, edit }) = self.pop.as_ref().map(|p| &p.kind) {
+            let (te, ue, edit) = (*title, *url, *edit);
             if at == 1 {
                 let (name, addr) = (win_text(te), win_text(ue));
                 if !addr.trim().is_empty() {
                     let u = store::resolve(addr.trim(), self.set.engine);
                     let title = if name.trim().is_empty() { host_of(&u).to_string() } else { name.trim().to_string() };
-                    if !self.marks.iter().any(|m| m.url == u) {
+                    if let Some(m) = edit.and_then(|i| self.marks.get_mut(i)) {
+                        (m.url, m.title) = (u, title);
+                        self.save_marks();
+                        self.load_icons();
+                    } else if !self.marks.iter().any(|m| m.url == u) {
                         if let Some(bytes) = self.fav_bytes.get(host_of(&u)) {
                             let _ = std::fs::write(store::icon_file(&self.dir, host_of(&u)), bytes);
                         }
@@ -2715,6 +2787,7 @@ impl App {
                 }
                 Kind::Ask(.., cancel) => p.sel = if *cancel { 1 - p.sel.clamp(0, 1) } else { 1 },
                 Kind::AddMark { .. } | Kind::Rename { .. } => p.sel = 1 - p.sel.clamp(0, 1),
+                Kind::Dls => return,
             },
             _ => return,
         }
@@ -2836,70 +2909,33 @@ impl App {
             }
             Kind::Rename { group, .. } => {
                 let (head, label, ok) = match *group {
-                    PROFILE_NEW => (tr("Profil baru"), tr("Nama profil"), tr("Buat")),
-                    AWAKE_NEW => (tr("Situs yang tidak ditidurkan"), tr("Alamat situs, misalnya spotify.com"), tr("Tambah")),
-                    MARK_NAME => (tr("Ganti nama bookmark"), tr("Nama"), tr("Simpan")),
-                    FOLDER_NEW => (tr("Folder baru"), tr("Nama folder"), tr("Buat")),
-                    FOLDER_NAME => (tr("Ganti nama folder"), tr("Nama folder"), tr("Simpan")),
-                    _ => (tr("Ganti nama grup"), tr("Nama grup"), tr("Simpan")),
+                    PROFILE_NEW => (tr("Profil baru"), tr("Nama profil"), "Buat"),
+                    AWAKE_NEW => (tr("Situs yang tidak ditidurkan"), tr("Alamat situs, misalnya spotify.com"), "Tambah"),
+                    MARK_NAME => (tr("Ganti nama bookmark"), tr("Nama"), "Simpan"),
+                    FOLDER_NEW => (tr("Folder baru"), tr("Nama folder"), "Buat"),
+                    FOLDER_NAME => (tr("Ganti nama folder"), tr("Nama folder"), "Simpan"),
+                    _ => (tr("Ganti nama grup"), tr("Nama grup"), "Simpan"),
                 };
                 
-                c.text(head, &rect(s(20), s(9), p.w - s(40), s(24)), &self.fonts.title, k.text, LEFT);
-                c.text(label, &rect(s(22), s(34), p.w - s(40), s(16)), &self.fonts.small, k.dim, LEFT);
-                let b = self.ask_buttons(p);
-                for i in 0..2 {
-                    let on = p.sel == i as i32;
-                    if on {
-                        c.round2(&inset(&b[i], -s(3)), s(22), 0x60 << 24 | ga & 0xffffff, 0x60 << 24 | gb & 0xffffff);
-                    }
-                    if i == 1 {
-                        c.round2(&b[i], s(19), ga, gb);
-                    } else {
-                        c.round(&b[i], s(19), op(k.hover));
-                    }
-                    c.text(if i == 1 { ok } else { tr("Batal") }, &b[i], &self.fonts.semi, if i == 1 { 0xffffff } else { k.text }, CENTER);
-                }
+                c.text(head, &rect(s(24), s(16), p.w - s(48), s(28)), &self.fonts.title, k.text, LEFT);
+                c.text(label, &rect(s(24), s(52), p.w - s(48), s(18)), &self.fonts.small, k.dim, LEFT);
+                self.field_frame(&c, s(84), p.w);
+                self.dialog_buttons(&c, p, ok, true);
             }
-            Kind::AddMark { .. } => {
-                
-                c.text(tr("Tambah bookmark"), &rect(s(20), s(9), p.w - s(40), s(24)), &self.fonts.title, k.text, LEFT);
-                c.text(tr("Nama"), &rect(s(22), s(34), p.w - s(40), s(16)), &self.fonts.small, k.dim, LEFT);
-                c.text(tr("Alamat"), &rect(s(22), s(104), p.w - s(40), s(16)), &self.fonts.small, k.dim, LEFT);
-                let b = self.ask_buttons(p);
-                for i in 0..2 {
-                    let on = p.sel == i as i32;
-                    if on {
-                        c.round2(&inset(&b[i], -s(3)), s(22), 0x60 << 24 | ga & 0xffffff, 0x60 << 24 | gb & 0xffffff);
-                    }
-                    if i == 1 {
-                        c.round2(&b[i], s(19), ga, gb);
-                    } else {
-                        c.round(&b[i], s(19), op(k.hover));
-                    }
-                    c.text(tr(if i == 1 { "Simpan" } else { "Batal" }), &b[i], &self.fonts.semi, if i == 1 { 0xffffff } else { k.text }, CENTER);
-                }
+            Kind::AddMark { edit, .. } => {
+                let head = if edit.is_some() { "Edit bookmark" } else { "Tambah bookmark" };
+                c.text(tr(head), &rect(s(24), s(16), p.w - s(48), s(28)), &self.fonts.title, k.text, LEFT);
+                c.text(tr("Nama"), &rect(s(24), s(52), p.w - s(48), s(18)), &self.fonts.small, k.dim, LEFT);
+                c.text(tr("Alamat"), &rect(s(24), s(120), p.w - s(48), s(18)), &self.fonts.small, k.dim, LEFT);
+                self.field_frame(&c, s(84), p.w);
+                self.field_frame(&c, s(152), p.w);
+                self.dialog_buttons(&c, p, "Simpan", true);
             }
-            Kind::Ask(text, ok, ev, cancel) => {
-                
-                self.chip(&c, s(22), s(24) + s(22), s(44), if ev.is_some() { "\u{E7BA}" } else { "\u{E946}" });
-                c.para(text, &RECT { left: s(84), top: s(30), right: p.w - s(24), bottom: p.h - s(66) }, &self.fonts.bold, k.text);
-                let b = self.ask_buttons(p);
-                for i in 0..2 {
-                    if i == 0 && !cancel {
-                        continue;
-                    }
-                    let on = p.sel == i as i32;
-                    if on {
-                        c.round2(&inset(&b[i], -s(3)), s(22), 0x60 << 24 | ga & 0xffffff, 0x60 << 24 | gb & 0xffffff);
-                    }
-                    if i == 1 {
-                        c.round2(&b[i], s(19), ga, gb);
-                    } else {
-                        c.round(&b[i], s(19), op(k.hover));
-                    }
-                    c.text(tr(if i == 1 { ok } else { "Batal" }), &b[i], &self.fonts.semi, if i == 1 { 0xffffff } else { k.text }, CENTER);
-                }
+            Kind::Ask(text, ok, _, cancel) => {
+                c.para(text, &RECT { left: s(24), top: s(26), right: p.w - s(24), bottom: p.h - s(66) }, &self.fonts.bold, k.text);
+                self.dialog_buttons(&c, p, ok, *cancel);
             }
+            Kind::Dls => self.paint_dl_pop(&c, p.w, p.h, p.sel),
         }
         buf.copy_to(dc, 0, 0);
     }

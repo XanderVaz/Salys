@@ -518,3 +518,17 @@ Untuk masuk dengan Google, taruh file google.json di sebelah Salys.exe. Caranya 
 Tidak ada versi baru yang ditemukan.|No new version was found.|No se encontró ninguna versión nueva.|No new version was found.|No new version was found.|No new version was found.
 Periksa apakah ada versi yang lebih baru|Check whether a newer version exists|Comprueba si hay una versión más reciente|Check whether a newer version exists|Check whether a newer version exists|Check whether a newer version exists
 Periksa|Check|Buscar|Check|Check|Check
+Edit bookmark|Edit bookmark|Editar marcador|Edit bookmark|Edit bookmark|Edit bookmark
+Hapus berkas {} dari komputer?|Delete the file {} from your computer?|¿Eliminar el archivo {} del equipo?|Delete the file {} from your computer?|Delete the file {} from your computer?|Delete the file {} from your computer?
+Hapus berkas|Delete file|Eliminar archivo|Delete file|Delete file|Delete file
+PDF|PDF|PDF|PDF|PDF|PDF
+Dokumen|Documents|Documentos|Documents|Documents|Documents
+Aplikasi|Applications|Aplicaciones|Applications|Applications|Applications
+Gambar|Images|Imágenes|Images|Images|Images
+Berkas terkompresi|Compressed files|Archivos comprimidos|Compressed files|Compressed files|Compressed files
+Video|Videos|Videos|Videos|Videos|Videos
+Audio|Audio|Audio|Audio|Audio|Audio
+Lainnya|Other|Otros|Other|Other|Other
+Tampilkan semua unduhan|Show all downloads|Ver todas las descargas|Show all downloads|Show all downloads|Show all downloads
+Cari unduhan|Search downloads|Buscar en descargas|Search downloads|Search downloads|Search downloads
+Edit|Edit|Editar|Edit|Edit|Edit

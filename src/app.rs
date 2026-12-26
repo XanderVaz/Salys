@@ -163,6 +163,8 @@ pub enum Ev {
     DropHint(Option<i32>),
     Join(i32, String),
     CheckUpdate,
+    DelFile(String),
+    Char(u32),
     /// Move (relaunch) to a named profile; "default" is the main one.
     SwitchProfile(String),
     /// Dialog for creating a new profile.
@@ -341,6 +343,8 @@ pub enum Modal {
     HomeMenu,
     EditMenu,
     Msg(String),
+    DlPop,
+    AskDelFile(String),
     ConfirmClose(u64),
     ConfirmQuit,
     ConfirmClearHistory,
@@ -354,7 +358,7 @@ enum Hit {
     Tab(u64), TabClose(u64), TabAudio(u64), NewTab, Back, Forward, Reload, Home, Star, Reader, Translate, Media, Menu, Omni, Tool(u8),
     Mark(usize), Folder(usize), MoreMarks(usize), Wall, Row(usize), RowDel(usize), ClearHistory, AddMark,
     Close, Max, Min, Meter, Burn, Shield, Nav(usize), Set(u8, u8), Group(u8),
-    Downloads, PickDns, Upgrade, NoNews, Dl(usize, u8), Ext(usize, u8), Intro(u8), Login, Logout, Me, DrawerOpen, DrawerShut,
+    Downloads, PickDns, Upgrade, NoNews, Dl(usize, u8), Ext(usize, u8), Intro(u8), Login, Logout, Me, DrawerOpen, DrawerShut, Scrollbar, DlCat(u8), DlSearch, DlClear, DlFolder,
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -515,6 +519,11 @@ pub struct App {
     /// Settings drawer of narrow windows: open, and since when it is moving.
     drawer: bool,
     drawer_at: Instant,
+    /// Dragging the scroll bar: where it started (mouse y, scroll position).
+    bar_drag: Option<(i32, i32)>,
+    /// Downloads page: file type shown, and what was typed into the search box.
+    dl_cat: u8,
+    dl_filter: String,
     set: Settings,
     marks: Vec<Bookmark>,
     /// The folder open on the Bookmarks page; empty at the top level.
@@ -771,7 +780,7 @@ impl App {
         let (tr_tx, tr_rx) = std::sync::mpsc::channel();
         let (media_tx, media_rx) = std::sync::mpsc::channel();
         let mut app = Self {
-            hwnd, edit, popup, private, set, marks, secondary: false, split: None, seen_files: [None; 5], tabdrag: None, drop_at: None, drawer: false, drawer_at: Instant::now() - Duration::from_secs(1),
+            hwnd, edit, popup, private, set, marks, secondary: false, split: None, seen_files: [None; 5], bar_drag: None, dl_cat: 0, dl_filter: String::new(), tabdrag: None, drop_at: None, drawer: false, drawer_at: Instant::now() - Duration::from_secs(1),
             mark_dir: String::new(),
             mark_for: 0,
             last_row: std::cell::Cell::new((i32::MIN, 0)),
@@ -1841,8 +1850,8 @@ impl App {
             },
             Ev::MarkRename(i) => {
                 if let Some(t) = self.marks.get(i).map(|m| m.title.clone()) {
-                    self.mark_for = i;
-                    self.open_name(ui::MARK_NAME, &t);
+                    let _ = t;
+                    self.open_mark(Some(i));
                 }
             }
             Ev::CloseTab(engine::POP_ID) => self.ext_pop = None,
@@ -1954,6 +1963,8 @@ impl App {
             Ev::DropHint(x) => self.drop_hint(x),
             Ev::Join(x, url) => self.join(x, &url),
             Ev::CheckUpdate => self.check_update(),
+            Ev::DelFile(f) => self.dl_delete(&f),
+            Ev::Char(ch) => paint = self.dl_type(ch),
             Ev::SwitchProfile(name) => self.switch_profile(&name),
             Ev::NewProfile => self.open_new_profile(),
             Ev::OpenMark(u) => self.navigate(&u),
@@ -3151,6 +3162,17 @@ impl App {
         self.drop_drag();
         self.copied = false;
         let h = self.find(x, y);
+        if let (0, Some(Hit::Scrollbar), Some((_, thumb))) = (button, h, self.scroll_bar()) {
+            if y < thumb.top || y >= thumb.bottom {
+                // A click on the track jumps there; the drag goes on from the new place.
+                let a = self.content;
+                let th = thumb.bottom - thumb.top;
+                let room = (a.bottom - a.top - th).max(1) as i64;
+                self.scroll = (((y - a.top - th / 2) as i64 * self.scroll_max as i64 / room) as i32).clamp(0, self.scroll_max);
+            }
+            self.bar_drag = Some((y, self.scroll));
+            return;
+        }
         match (button, h) {
             (0, Some(Hit::Tab(id))) => {
                 if let Some(i) = self.index(id) {
@@ -3201,6 +3223,10 @@ impl App {
     }
 
     fn mouse_up(&mut self, x: i32, y: i32) {
+        if self.bar_drag.take().is_some() {
+            self.pressed = None;
+            return;
+        }
         if self.tab_release() {
             self.pressed = None;
             return;
@@ -3268,7 +3294,14 @@ impl App {
                 self.scroll = 0;
             }
             Hit::Set(key, v) => self.set_option(key, v),
-            Hit::Downloads => self.toggle_page(Page::Downloads),
+            Hit::Downloads => self.modals.push(Modal::DlPop),
+            Hit::DlCat(n) => (self.dl_cat, self.scroll) = (n, 0),
+            Hit::DlSearch => {
+                let _ = unsafe { SetFocus(Some(self.hwnd)) };
+            }
+            Hit::DlClear => self.dl_clear(),
+            Hit::DlFolder => self.dl_folder(),
+            Hit::Scrollbar => {}
             Hit::Upgrade => self.upgrade(),
             Hit::NoNews => self.news = None,
             Hit::PickDns => self.handle(Ev::Section(1)),
@@ -3308,6 +3341,15 @@ impl App {
     }
 
     fn mouse_move(&mut self, x: i32, y: i32, left: bool) -> bool {
+        if let Some((from, start)) = self.bar_drag {
+            if !left {
+                self.bar_drag = None;
+            } else if let Some((_, thumb)) = self.scroll_bar() {
+                let room = (self.content.bottom - self.content.top - (thumb.bottom - thumb.top)).max(1) as i64;
+                self.scroll = (start + ((y - from) as i64 * self.scroll_max as i64 / room) as i32).clamp(0, self.scroll_max);
+            }
+            return true;
+        }
         if !left && self.tabdrag.is_some() {
             self.tab_cancel();
             return true;

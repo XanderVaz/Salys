@@ -448,6 +448,7 @@ unsafe extern "system" fn main_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM
         app::WM_SYNC => dispatch(Ev::SyncDone),
         app::WM_UPDATE => dispatch(Ev::Update),
         WM_KEYDOWN => dispatch(Ev::Key(wp.0 as u16)),
+        WM_CHAR => dispatch(Ev::Char(wp.0 as u32)),
         WM_PAINT => {
             let mut ps = PAINTSTRUCT::default();
             let dc = BeginPaint(hwnd, &mut ps);

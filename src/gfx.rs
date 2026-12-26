@@ -58,6 +58,11 @@ impl Image {
     }
 }
 
+/// Built-in pictures live as long as the program (GDI+ is already gone when threads end).
+fn leaked(raw: &[u8]) -> Option<&'static Image> {
+    Image::from_bytes(raw).map(|i| &*Box::leak(Box::new(i)))
+}
+
 /// Only for small icons: the visible part is almost entirely dark.
 fn black(b: *mut GpBitmap) -> bool {
     let (mut w, mut h) = (0, 0);
@@ -380,29 +385,31 @@ impl Canvas {
         }
     }
 
-    /// The Salys logo: a white S on a blue disc, drawn as a vector.
+    /// The Salys app icon.
     pub fn logo(&self, x: i32, y: i32, size: i32) {
-        let x = self.at(&rect(x, y, size, size)).left;
-        let k = size as f32 / 100.0;
-        const S: [(f32, f32); 13] = [
-            (68., 31.), (62., 21.), (34., 19.), (32., 36.), (30., 50.), (48., 49.), (58., 53.),
-            (72., 58.), (70., 80.), (50., 79.), (40., 79.), (34., 75.), (31., 68.),
-        ];
-        let p: Vec<PointF> = S.iter().map(|c| PointF { X: x as f32 + c.0 * k, Y: y as f32 + c.1 * k }).collect();
-        unsafe {
-            let (mut disc, mut pen, mut path) = (null_mut(), null_mut(), null_mut());
-            GdipCreateSolidFill(0xff1a_73e8, &mut disc);
-            GdipFillEllipseI(self.g, disc as _, x, y, size, size);
-            GdipDeleteBrush(disc as _);
-            GdipCreatePen1(0xffff_ffff, 12.0 * k, UnitPixel, &mut pen);
-            GdipSetPenStartCap(pen, LineCapRound);
-            GdipSetPenEndCap(pen, LineCapRound);
-            GdipCreatePath(FillModeAlternate, &mut path);
-            GdipAddPathBeziers(path, p.as_ptr(), p.len() as i32);
-            GdipDrawPath(self.g, pen, path);
-            GdipDeletePath(path);
-            GdipDeletePen(pen);
-        }
+        thread_local!(static LOGO: Option<&'static Image> = leaked(include_bytes!("../assets/logo.png")));
+        LOGO.with(|i| {
+            if let Some(i) = i {
+                self.smooth(i, &rect(x, y, size, size));
+            }
+        });
+    }
+
+    /// The "Salys" wordmark, `w` wide and centered on `cx` (made for dark backgrounds).
+    #[allow(dead_code)]
+    pub fn wordmark(&self, cx: i32, y: i32, w: i32) {
+        thread_local!(static MARK: Option<&'static Image> = leaked(include_bytes!("../assets/wordmark.png")));
+        MARK.with(|i| {
+            if let Some(i) = i {
+                let (iw, ih) = i.size();
+                self.smooth(i, &rect(cx - w / 2, y, w, w * ih / iw));
+            }
+        });
+    }
+
+    fn smooth(&self, img: &Image, r: &RECT) {
+        unsafe { GdipSetInterpolationMode(self.g, InterpolationModeHighQualityBicubic) };
+        self.image(img, r);
     }
 
     pub fn image(&self, img: &Image, r: &RECT) {

@@ -2,6 +2,7 @@
 //! bytes actually received, not estimated.
 use super::ui::*;
 use super::*;
+use windows::Win32::System::SystemInformation::GetLocalTime;
 use std::sync::atomic::Ordering::Relaxed;
 use webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2DownloadOperation;
 use windows::Win32::Storage::FileSystem::{FILE_SHARE_READ, FILE_SHARE_WRITE};
@@ -18,6 +19,8 @@ pub struct Dl {
     keep: bool,
     path: PathBuf,
     host: String,
+    /// Day the download started, as yyyymmdd (0 = unknown).
+    day: u32,
     got: i64,
     total: i64,
     state: State,
@@ -30,7 +33,36 @@ pub struct Dl {
 }
 
 #[derive(serde::Serialize, serde::Deserialize)]
-struct Saved { path: PathBuf, host: String, size: i64 }
+struct Saved {
+    path: PathBuf,
+    host: String,
+    size: i64,
+    #[serde(default)]
+    day: u32,
+}
+
+fn today() -> u32 {
+    let t = unsafe { GetLocalTime() };
+    t.wYear as u32 * 10000 + t.wMonth as u32 * 100 + t.wDay as u32
+}
+
+/// (title, icon, color, extensions) of the file type filters. The first shows everything, the last what is left.
+const CATS: [(&str, &str, u32, &str); 9] = [
+    ("Semua berkas", "\u{E71D}", 0x5f8dd3, ""),
+    ("PDF", "\u{EA90}", 0xd93025, "pdf"),
+    ("Dokumen", "\u{E8A5}", 0x1a73e8, "doc docx xls xlsx ppt pptx txt rtf odt ods odp csv md epub"),
+    ("Aplikasi", "\u{E74C}", 0x8e63ce, "exe msi msix appx bat cmd apk jar"),
+    ("Gambar", "\u{EB9F}", 0x188038, "png jpg jpeg gif webp bmp svg ico avif heic tif tiff"),
+    ("Berkas terkompresi", "\u{F012}", 0xe8a33d, "zip rar 7z tar gz xz bz2 iso"),
+    ("Video", "\u{E714}", 0xd01884, "mp4 mkv webm avi mov wmv flv m4v ts"),
+    ("Audio", "\u{E8D6}", 0x00897b, "mp3 wav flac aac ogg m4a opus wma"),
+    ("Lainnya", "\u{E7C3}", 0x80868b, ""),
+];
+
+fn category(name: &str) -> usize {
+    let ext = name.rsplit_once('.').map(|e| e.1.to_ascii_lowercase()).unwrap_or_default();
+    CATS.iter().position(|c| c.3.split(' ').any(|e| !e.is_empty() && e == ext)).unwrap_or(CATS.len() - 1)
+}
 
 /// Delay after the last byte before a complete file counts as finished.
 const SETTLE: Duration = Duration::from_secs(2);
@@ -198,7 +230,7 @@ impl App {
         }
         for d in load::<Vec<Saved>>(&self.dir, "unduhan.json").unwrap_or_default() {
             self.dls.push(Dl {
-                tab: 0, op: None, job: None, keep: true, path: d.path, host: d.host, got: d.size, total: d.size, state: State::Done, why: "",
+                tab: 0, op: None, job: None, keep: true, path: d.path, host: d.host, day: d.day, got: d.size, total: d.size, state: State::Done, why: "",
                 marks: VecDeque::new(), speed: 0.0, active: Duration::ZERO, last: Instant::now(),
             });
         }
@@ -206,8 +238,8 @@ impl App {
 
     fn save_dls(&mut self) {
         let v: Vec<Saved> = self.dls.iter().filter(|d| d.keep && d.state == State::Done)
-            .map(|d| Saved { path: d.path.clone(), host: d.host.clone(), size: d.got }).collect();
-        let v = &v[v.len().saturating_sub(100)..];
+            .map(|d| Saved { path: d.path.clone(), host: d.host.clone(), size: d.got, day: d.day }).collect();
+        let v = &v[v.len().saturating_sub(500)..];
         if !self.private {
             Self::store(&self.dir, &mut self.save_warned, &mut self.modals, "unduhan.json", v);
         }
@@ -218,11 +250,17 @@ impl App {
         let keep = !self.private && i.is_none_or(|i| self.tabs[i].burn.is_none());
         let mut d = Dl {
             tab,
+            day: today(),
             host: host_of(&engine::dl_url(&op)).into(), op: Some(op), job: None, keep, path: PathBuf::new(), got: 0, total: 0, state: State::Run,
             why: "", marks: VecDeque::new(), speed: 0.0, active: Duration::ZERO, last: Instant::now(),
         };
         d.poll();
         self.dls.push(d);
+        // As in Chrome, the list drops down when a download starts.
+        if self.pop.is_none() && self.modals.is_empty() && unsafe { GetForegroundWindow() } == self.hwnd {
+            self.pop_closed = None;
+            self.modals.push(Modal::DlPop);
+        }
     }
 
     /// Start downloading an item from the media menu. It no longer depends on the tab it came from.
@@ -230,7 +268,7 @@ impl App {
         let dir = dir.map_or_else(|| self.set.downloads.clone(), |d| d.display().to_string());
         let job = crate::media::start_download(item, cookie, &dir);
         let mut d = Dl {
-            tab: 0, host: job.host.clone(), op: None, job: Some(job), keep, path: PathBuf::new(), got: 0, total: 0, state: State::Run,
+            tab: 0, day: today(), host: job.host.clone(), op: None, job: Some(job), keep, path: PathBuf::new(), got: 0, total: 0, state: State::Run,
             why: "", marks: VecDeque::new(), speed: 0.0, active: Duration::ZERO, last: Instant::now(),
         };
         d.poll();
@@ -279,6 +317,9 @@ impl App {
         if changed {
             self.save_dls();
         }
+        if matches!(self.pop, Some(Pop { kind: Kind::Dls, .. })) {
+            let _ = unsafe { InvalidateRect(Some(self.menu), None, false) };
+        }
     }
 
     pub(super) fn dl_act(&mut self, i: usize, what: u8) {
@@ -316,6 +357,10 @@ impl App {
                     v.downloads();
                 }
             }
+            (6, _) => {
+                let f = d.path.to_string_lossy().into_owned();
+                self.modals.push(Modal::AskDelFile(f));
+            }
             (4, _) => {
                 self.dls.remove(i);
                 self.save_dls();
@@ -325,34 +370,170 @@ impl App {
         self.dl_poll();
     }
 
-    /// Width of the download pill on the toolbar; 0 when this session has no downloads.
-    pub(super) fn dl_pill_w(&self, w: i32) -> i32 {
-        let show = self.dls.iter().any(|d| d.op.is_some() || d.job.is_some() || d.active > Duration::ZERO);
-        if show && w > self.s(700) { self.s(150) } else { 0 }
+    pub(super) fn dl_delete(&mut self, file: &str) {
+        if let Err(e) = std::fs::remove_file(file) {
+            if std::path::Path::new(file).exists() {
+                self.modals.push(Modal::Msg(e.to_string()));
+                return;
+            }
+        }
+        self.dls.retain(|d| d.path != std::path::Path::new(file));
+        self.save_dls();
     }
 
+    /// Empty the list. Files stay on disk; running downloads stay in the list.
+    pub(super) fn dl_clear(&mut self) {
+        self.dls.retain(|d| matches!(d.state, State::Run | State::Paused));
+        self.scroll = 0;
+        self.save_dls();
+    }
+
+    pub(super) fn dl_folder(&self) {
+        let dir = if self.set.downloads.is_empty() { "shell:Downloads" } else { &self.set.downloads };
+        let _ = std::process::Command::new("explorer.exe").arg(dir).spawn();
+    }
+
+    /// Typing on the downloads page fills the search box. True when the page changed.
+    pub(super) fn dl_type(&mut self, ch: u32) -> bool {
+        if self.tabs[self.active].page != Page::Downloads {
+            return false;
+        }
+        match char::from_u32(ch) {
+            Some('\u{8}') => {
+                self.dl_filter.pop();
+            }
+            Some('\u{1b}') => self.dl_filter.clear(),
+            Some(c) if !c.is_control() => self.dl_filter.push(c),
+            _ => return false,
+        }
+        self.scroll = 0;
+        true
+    }
+
+    // ---- toolbar button and drop-down list ----
+
+    pub(super) fn dl_pill_w(&self, _w: i32) -> i32 {
+        if self.dls.is_empty() { 0 } else { self.s(37) }
+    }
+
+    /// Download button with a progress ring around it.
     pub(super) fn paint_dl_pill(&mut self, c: &Canvas, r: RECT) {
         let k = self.col();
         let s = |v: i32| self.s(v);
+        let (got, total, n) = self.dls.iter().filter(|d| d.state == State::Run).fold((0i64, 0i64, 0), |a, d| (a.0 + d.got, a.1 + d.total.max(d.got), a.2 + 1));
         let g = self.glow(Hit::Downloads);
         if g > 0.0 {
-            c.round(&r, s(16), ((g * 255.0) as u32) << 24 | k.hover);
+            c.round(&r, s(17), ((g * 255.0) as u32) << 24 | k.hover);
         }
-        let run: Vec<&Dl> = self.dls.iter().filter(|d| d.state == State::Run).collect();
-        let (got, total) = run.iter().fold((0i64, 0i64), |a, d| (a.0 + d.got, a.1 + d.total.max(d.got)));
-        let part = if run.is_empty() { 1.0 } else { got as f32 / total.max(1) as f32 };
-        let bar = rect(r.left + s(9), (r.top + r.bottom) / 2 - s(2), s(24), s(5));
-        c.round(&bar, s(2), op(lerp(k.hover, k.dim, 0.35)));
-        c.round(&RECT { right: bar.left + ((s(24) as f32 * part) as i32).max(s(5)), ..bar }, s(2), op(self.ac()));
-        let text = if run.is_empty() {
-            let d = self.dls.iter().rev().find(|d| d.op.is_some() || d.active > Duration::ZERO);
-            tr(match d.map(|d| d.state) { Some(State::Paused) => "Dijeda", Some(State::Stopped) => "Unduhan", _ => "Selesai" }).to_string()
-        } else {
-            format!("{:.0}%  ·  {}/s", part * 100.0, size(run.iter().map(|d| d.speed).sum()))
-        };
-        c.text(&text, &RECT { left: r.left + s(40), right: r.right - s(2), ..r }, &self.fonts.small, k.text, LEFT);
+        c.text("\u{E896}", &r, &self.fonts.icon, if n > 0 { self.ac() } else { k.text }, CENTER);
+        if n > 0 {
+            let part = got as f32 / total.max(1) as f32;
+            c.arc(&inset(&r, s(3)), s(2), op(self.ac()), -90.0, (part * 360.0).max(12.0));
+        }
         self.hits.push((r, Hit::Downloads));
     }
+
+    /// Indexes of the newest downloads, as listed in the drop-down.
+    fn dl_recent(&self) -> Vec<usize> {
+        (0..self.dls.len()).rev().take(6).collect()
+    }
+
+    pub(super) fn open_dl_pop(&mut self) {
+        // A second click on the button closes the list.
+        if self.pop_closed.is_some_and(|(tag, at)| tag == 11 && at.elapsed() < Duration::from_millis(300)) {
+            return;
+        }
+        let (w, h) = (self.s(380), self.s(52 + 48) + self.s(60) * self.dl_recent().len().max(1) as i32);
+        let mut c = RECT::default();
+        let _ = unsafe { GetClientRect(self.hwnd, &mut c) };
+        let mut p = POINT { x: c.right - w - self.s(12), y: self.chrome_h() - self.s(4) };
+        let _ = unsafe { windows::Win32::Graphics::Gdi::ClientToScreen(self.hwnd, &mut p) };
+        self.show_pop(Pop { kind: Kind::Dls, sel: -1, tag: 11, w, h, small: None }, p);
+    }
+
+    /// Row `n` of the drop-down and its button.
+    fn dl_pop_row(&self, n: usize, w: i32) -> (RECT, RECT) {
+        let y = self.s(52) + n as i32 * self.s(60);
+        (rect(0, y, w, self.s(60)), rect(w - self.s(48), y + self.s(14), self.s(32), self.s(32)))
+    }
+
+    /// 2n = row n, 2n+1 = its button, 100 = "show all".
+    pub(super) fn dl_pop_find(&self, x: i32, y: i32, w: i32, h: i32) -> i32 {
+        for n in 0..self.dl_recent().len() {
+            let (row, b) = self.dl_pop_row(n, w);
+            if hit(&b, x, y) {
+                return 2 * n as i32 + 1;
+            }
+            if hit(&row, x, y) {
+                return 2 * n as i32;
+            }
+        }
+        if x >= 0 && x < w && y >= h - self.s(48) && y < h { 100 } else { -1 }
+    }
+
+    pub(super) fn dl_pop_choose(&mut self, at: i32) {
+        if at == 100 {
+            self.close_pop();
+            self.pop_closed = None;
+            if self.tabs[self.active].page != Page::Downloads {
+                self.toggle_page(Page::Downloads);
+            }
+            return;
+        }
+        let Some(&i) = self.dl_recent().get(at as usize / 2) else { return };
+        let state = self.dls[i].state;
+        let button = at % 2 == 1;
+        let act = match (state, button) {
+            (State::Run | State::Paused, true) => 2,
+            (State::Done, true) => 3,
+            (State::Done, false) => 0,
+            (State::Stopped, true) => 4,
+            _ => return,
+        };
+        if matches!(act, 0 | 3) {
+            self.close_pop();
+        }
+        self.dl_act(i, act);
+        let _ = unsafe { InvalidateRect(Some(self.menu), None, false) };
+    }
+
+    pub(super) fn paint_dl_pop(&self, c: &Canvas, w: i32, h: i32, sel: i32) {
+        let k = self.col();
+        let s = |v: i32| self.s(v);
+        c.text(tr("Unduhan"), &rect(s(18), s(10), w - s(36), s(32)), &self.fonts.title, k.text, LEFT);
+        c.fill(&rect(0, s(51), w, 1), k.hover);
+        let list = self.dl_recent();
+        if list.is_empty() {
+            c.text(tr("Belum ada unduhan"), &rect(0, s(52), w, s(60)), &self.fonts.ui, k.dim, CENTER);
+        }
+        for (n, &i) in list.iter().enumerate() {
+            let d = &self.dls[i];
+            let (row, b) = self.dl_pop_row(n, w);
+            if sel == 2 * n as i32 || sel == 2 * n as i32 + 1 {
+                c.fill(&row, k.hover);
+            }
+            let cat = &CATS[category(&d.name())];
+            c.text(cat.1, &rect(s(14), row.top + s(14), s(32), s(32)), &self.fonts.icon, cat.2, CENTER);
+            c.text(&d.name(), &rect(s(56), row.top + s(8), w - s(112), s(22)), &self.fonts.bold, k.text, LEFT);
+            c.text(&d.info(), &rect(s(56), row.top + s(30), w - s(112), s(18)), &self.fonts.small, k.dim, LEFT);
+            let glyph = match d.state { State::Done => "\u{E8B7}", _ => "\u{E711}" };
+            if sel == 2 * n as i32 + 1 {
+                c.round(&b, s(16), 0xff00_0000 | k.field);
+            }
+            c.text(glyph, &b, &self.fonts.icon, k.dim, CENTER);
+            if matches!(d.state, State::Run | State::Paused) {
+                c.fill(&rect(s(56), row.bottom - s(8), w - s(112), s(3)), k.hover);
+                c.fill(&rect(s(56), row.bottom - s(8), ((w - s(112)) as f32 * d.part()) as i32, s(3)), self.ac());
+            }
+        }
+        c.fill(&rect(0, h - s(48), w, 1), k.hover);
+        if sel == 100 {
+            c.fill(&rect(0, h - s(47), w, s(47)), k.hover);
+        }
+        c.text(tr("Tampilkan semua unduhan"), &rect(0, h - s(48), w, s(48)), &self.fonts.semi, self.ac(), CENTER);
+    }
+
+    // ---- the downloads page ----
 
     pub(super) fn paint_downloads(&mut self, buf: &Surface) {
         let c = Canvas::new(buf);
@@ -360,88 +541,120 @@ impl App {
         let dpi = self.dpi;
         let s = move |v: i32| v * dpi / 96;
         let area = self.content;
-        let (ga, gb) = self.grad();
         c.fill(&area, k.page);
-        let w = s(860).min(area.right - s(40));
-        let x = (area.right - w) / 2;
-        let rh = s(92);
-        let n = self.dls.len();
-        self.scroll_max = (s(130) + n as i32 * rh - (area.bottom - area.top)).max(0);
+        let wide = area.right >= s(820);
+        let nw = if wide { s(260) } else { s(56) };
+        let w = (area.right - nw - s(56)).clamp(s(220), s(900));
+        let x = nw + s(28) + (area.right - nw - s(56) - w).max(0) / 2;
+        let needle = self.dl_filter.to_lowercase();
+        let cat = self.dl_cat as usize;
+        let list: Vec<usize> = (0..self.dls.len()).rev().filter(|&i| {
+            let name = self.dls[i].name();
+            (cat == 0 || category(&name) == cat) && name.to_lowercase().contains(&needle)
+        }).collect();
+
         let y0 = area.top + s(20) - self.scroll;
-        let run = self.dls.iter().filter(|d| d.state == State::Run).count();
-        let sub = if run > 0 {
-            trf("{} berjalan  ·  {}/dtk", &[&run, &size(self.dls.iter().map(|d| d.speed).sum())])
-        } else {
-            trf("{} berkas", &[&n])
-        };
-        self.hero(&c, rect(x, y0, w, s(88)), tr("Unduhan"), &sub, 0);
-        let y1 = y0 + s(100);
-        if n == 0 {
-            self.empty(&c, rect(x, y1, w, s(160)), "\u{E896}", tr("Belum ada unduhan"));
+        c.text(tr(CATS[cat].0), &rect(x, y0, w, s(36)), &self.fonts.title, k.text, LEFT);
+        let mut bx = x + w;
+        for (g, label, hit) in [("\u{E838}", "Buka folder", Hit::DlFolder), ("\u{E74D}", "Hapus semua", Hit::DlClear)] {
+            let bw = c.text_width(tr(label), &self.fonts.semi) + s(56);
+            // On narrow windows the buttons go on a line of their own.
+            let by = if w < s(520) { y0 + s(44) } else { y0 };
+            bx -= bw;
+            self.pill(&c, rect(bx, by, bw, s(36)), g, label, hit, false);
+            bx -= s(8);
         }
-        for at in 0..n {
-            let i = n - 1 - at; // newest first
-            let r = rect(x, y1 + at as i32 * rh, w, rh - s(10));
-            if r.top > area.bottom {
-                break;
+        let mut y = y0 + if w < s(520) { s(96) } else { s(56) };
+        if list.is_empty() {
+            self.empty(&c, rect(x, y, w, s(160)), "\u{E896}", tr("Belum ada unduhan"));
+            y += s(160);
+        }
+        let mut last_day = 0;
+        for i in list {
+            let d = &self.dls[i];
+            let day = d.day;
+            if day != last_day {
+                last_day = day;
+                if day != 0 {
+                    c.text(&format!("{:02}/{:02}/{}", day % 100, day / 100 % 100, day / 10000), &rect(x, y, w, s(28)), &self.fonts.bold, k.text, LEFT);
+                    y += s(34);
+                }
             }
-            if r.bottom < area.top {
+            let going = matches!(self.dls[i].state, State::Run | State::Paused);
+            let r = rect(x, y, w, s(if going { 118 } else { 100 }));
+            y = r.bottom + s(12);
+            if r.bottom < area.top || r.top > area.bottom {
                 continue;
             }
             self.card(&c, &r, 0.0);
             let d = &self.dls[i];
-            let (state, part, name, host, info, why) = (d.state, d.part(), d.name(), d.host.clone(), d.info(), d.why);
+            let (state, part, name, info, why) = (d.state, d.part(), d.name(), d.info(), d.why);
             let resumable = d.op.as_ref().is_some_and(engine::dl_can_resume);
-            // buttons, from right to left
-            let mut acts: Vec<(&str, &str, u8, bool)> = match state {
-                State::Run => vec![("\u{E711}", "Batal", 2, false), ("\u{E769}", "Jeda", 1, false)],
-                State::Paused => vec![("\u{E711}", "Batal", 2, false), ("\u{E768}", "Lanjut", 1, true)],
-                State::Done => vec![("\u{E8BB}", "", 4, false), ("\u{E8B7}", "Folder", 3, false), ("\u{E8A7}", "Buka", 0, false)],
-                State::Stopped => vec![("\u{E8BB}", "", 4, false)],
+            let kind = &CATS[category(&name)];
+            c.text(kind.1, &rect(r.left + s(14), r.top + s(12), s(32), s(32)), &self.fonts.icon, kind.2, CENTER);
+            let tx = r.left + s(58);
+            let title = rect(tx, r.top + s(10), w - s(110), s(22));
+            c.text(&name, &title, &self.fonts.bold, k.text, LEFT);
+            if state == State::Done {
+                self.hits.push((title, Hit::Dl(i, 0)));
+            }
+            c.text(&info, &rect(tx, r.top + s(32), w - s(110), s(18)), &self.fonts.small, k.dim, LEFT);
+            let mut acts: Vec<(&str, &str, u8)> = match state {
+                State::Run => vec![("\u{E769}", "Jeda", 1), ("\u{E711}", "Batal", 2)],
+                State::Paused => vec![("\u{E768}", "Lanjut", 1), ("\u{E711}", "Batal", 2)],
+                State::Done => vec![("\u{E8B7}", "Buka folder", 3), ("\u{E74D}", "Hapus berkas", 6)],
+                State::Stopped => vec![],
             };
             if state == State::Stopped && why == engine::DL_HELD {
-                acts.push(("\u{EA18}", "Tinjau", 5, true));
+                acts.push(("\u{EA18}", "Tinjau", 5));
             } else if state == State::Stopped && resumable {
-                acts.push(("\u{E768}", "Lanjut", 1, true));
+                acts.push(("\u{E768}", "Lanjut", 1));
             }
-            // Running downloads have a progress line below, so their text and buttons sit a little higher.
-            let going = matches!(state, State::Run | State::Paused);
-            let mid = if going { s(35) } else { (r.bottom - r.top) / 2 };
-            let mut end = r.right - s(18);
-            for (g, label, what, main) in acts {
-                let hit = Hit::Dl(i, what);
-                if label.is_empty() {
-                    self.button(&c, rect(end - s(32), r.top + mid - s(16), s(32), s(32)), g, hit, true, Some(k.dim));
-                    end -= s(38);
-                } else {
-                    let bw = c.text_width(tr(label), &self.fonts.semi) + s(56);
-                    self.pill(&c, rect(end - bw, r.top + mid - s(17), bw, s(34)), g, label, hit, main);
-                    end -= bw + s(8);
-                }
+            let mut ax = tx;
+            for (g, label, what) in acts {
+                let bw = c.text_width(tr(label), &self.fonts.semi) + s(56);
+                self.pill(&c, rect(ax, r.top + s(58), bw, s(32)), g, label, Hit::Dl(i, what), false);
+                ax += bw + s(8);
             }
-            if going {
-                let pct = format!("{:.0}%", part * 100.0);
-                let pw = c.text_width("100%", &self.fonts.head) + s(6);
-                c.text(&pct, &rect(end - s(6) - pw, r.top + mid - s(20), pw, s(40)), &self.fonts.head, k.text, RIGHT);
-                end -= pw + s(14);
+            if !matches!(state, State::Run | State::Paused) {
+                self.button(&c, rect(r.right - s(42), r.top + s(10), s(32), s(32)), "\u{E8BB}", Hit::Dl(i, 4), true, Some(k.dim));
+            } else {
+                let bar = rect(tx, r.bottom - s(16), r.right - tx - s(18), s(4));
+                c.fill(&bar, k.hover);
+                c.fill(&rect(bar.left, bar.top, ((bar.right - bar.left) as f32 * part) as i32, s(4)), self.ac());
             }
-            let mut l = r.left + s(20);
-            c.text(&name, &RECT { left: l, top: r.top + mid - s(21), right: end - s(8), bottom: r.top + mid + s(1) }, &self.fonts.bold, k.text, LEFT);
-            let info = if host.is_empty() { info } else { format!("{info}  ·  {host}") };
-            let line = RECT { left: l, top: r.top + mid + s(1), right: end - s(8), bottom: r.top + mid + s(21) };
-            if state == State::Stopped {
-                c.text("\u{E7BA}", &RECT { right: l + s(16), ..line }, &self.fonts.icon, 0xe0263c, CENTER);
-                l += s(22);
+        }
+        self.scroll_max = (y + self.scroll + s(20) - area.bottom).max(0);
+
+        // The side bar with the search box and file types stays in place.
+        c.fill(&rect(0, area.top, nw, area.bottom - area.top), k.page);
+        c.fill(&rect(nw - 1, area.top, 1, area.bottom - area.top), k.hover);
+        self.hits.push((rect(0, area.top, nw, area.bottom - area.top), Hit::DlSearch));
+        if wide {
+            c.text(tr("Unduhan"), &rect(s(22), area.top + s(18), nw - s(40), s(32)), &self.fonts.title, k.text, LEFT);
+            let box_ = rect(s(18), area.top + s(62), nw - s(36), s(38));
+            c.round(&box_, s(19), op(k.field));
+            c.text("\u{E721}", &rect(box_.left + s(8), box_.top, s(24), s(38)), &self.fonts.icon, k.dim, CENTER);
+            let (text, color) = if self.dl_filter.is_empty() { (tr("Cari unduhan").to_string(), k.dim) } else { (format!("{}|", self.dl_filter), k.text) };
+            c.text(&text, &rect(box_.left + s(38), box_.top, nw - s(84), s(38)), &self.fonts.ui, color, LEFT);
+        }
+        let top = area.top + if wide { s(114) } else { s(12) };
+        let step = ((area.bottom - top) / CATS.len() as i32).clamp(s(24), s(42));
+        for (n, cat_) in CATS.iter().enumerate() {
+            let hit = Hit::DlCat(n as u8);
+            let r = rect(s(8), top + n as i32 * step, nw - s(16), step - s(2));
+            let on = n == cat;
+            if on || self.glow(hit) > 0.0 {
+                c.round(&r, s(8), op(k.hover));
             }
-            c.text(&info, &RECT { left: l, ..line }, &self.fonts.small, k.dim, LEFT);
-            if going {
-                let bar = rect(r.left + s(20), r.bottom - s(17), r.right - r.left - s(38), s(5));
-                c.round(&bar, s(2), op(k.hover));
-                let fill = ((bar.right - bar.left) as f32 * part) as i32;
-                if fill > 0 {
-                    c.round2(&RECT { right: bar.left + fill.max(s(5)), ..bar }, s(2), ga, gb);
-                }
+            if on {
+                c.fill(&rect(r.left, r.top + s(8), s(3), r.bottom - r.top - s(16)), self.ac());
             }
+            c.text(cat_.1, &rect(r.left + s(8), r.top, s(24), r.bottom - r.top), &self.fonts.icon, if on { self.ac() } else { k.dim }, CENTER);
+            if wide {
+                c.text(tr(cat_.0), &rect(r.left + s(44), r.top, r.right - r.left - s(48), r.bottom - r.top), &self.fonts.bold, k.text, LEFT);
+            }
+            self.hits.push((r, hit));
         }
     }
 }

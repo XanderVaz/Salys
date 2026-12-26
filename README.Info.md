@@ -70,7 +70,7 @@ Necesitas un repositorio **público** en GitHub (sin `google.json`).
        git add .
        git commit -m "Salys"
        git branch -M main
-       git remote add origin origin https://github.com/XanderVaz/Salys.git
+       git remote add origin https://github.com/XanderVaz/Salys.git
        git push -u origin main
 
 2. Para publicar una versión, crea una etiqueta con un número mayor que el anterior:
