@@ -1,90 +1,261 @@
+
+
+\<div align="center">
+
 # Salys
 
-Navegador ligero para Windows 10 y 11, escrito en Rust, con interfaz estilo Chrome.
-La interfaz es Rust nativo; las páginas web las dibuja Microsoft WebView2 (Chromium).
+### A fresh, lightweight browsing experience for Windows.
 
-## Requisitos
+A modern desktop browser built for simplicity, speed, and a clean user experience.
 
-1. Windows 10 u 11 de 64 bits.
-2. Visual Studio Build Tools con la carga "Desarrollo para el escritorio con C++" (incluye el SDK de Windows):
-   https://visualstudio.microsoft.com/visual-cpp-build-tools/
-3. Rust (toolchain MSVC): https://rustup.rs/
-4. WebView2 Runtime (Windows 11 ya lo trae): https://developer.microsoft.com/microsoft-edge/webview2/
+[**Download Salys**](https://github.com/XanderVaz/Salys/releases/latest) · [Report an Issue](https://github.com/XanderVaz/Salys/issues)
 
-## Ejecutar en desarrollo
 
-Abre PowerShell dentro de la carpeta del proyecto:
 
-```powershell
-cargo run -p salys
+
+\
+
+
+\</div>
+
+---
+
+## Meet Salys
+
+**Salys** is a lightweight desktop web browser designed to provide a clean, practical, and responsive browsing experience on Windows.
+
+Built with Rust and powered by Microsoft WebView2, Salys combines a native Windows interface with the Chromium-based web rendering engine.
+
+The goal is simple: deliver an approachable browser that focuses on the essentials without unnecessary complexity.
+
+## The Salys Difference
+
+- **Lightweight application:** A compact executable designed to minimize its footprint.
+- **Native Windows interface:** A custom interface designed for desktop use.
+- **Chromium-powered browsing:** Modern website compatibility through WebView2.
+- **Extension support:** Compatibility with supported Chrome Web Store extensions.
+- **Portable edition:** Use Salys without a traditional installation.
+- **Easy updates:** Get new versions through GitHub Releases.
+
+## Screenshots
+
+\<div align="center">
+
+### Discover the Salys experience
+
+| Home | Browser |
+| :--: | :-----: |
+|      |         |
+
+| Tabs | Settings |
+| :--: | :------: |
+|      |          |
+
+| Extensions | Sync |
+| :--------: | :--: |
+|            |      |
+
+\</div>
+
+## Features
+
+### Browsing experience
+
+- Chromium-based web rendering through Microsoft WebView2.
+- Modern website compatibility.
+- Custom browser interface.
+- Tab-based browsing.
+- Simple and intuitive navigation.
+
+### Extensions
+
+- Support for compatible Chrome Web Store extensions.
+- Expand your browsing experience with supported extensions.
+
+### Personalization and synchronization
+
+- Personal browser settings.
+- Google Drive synchronization support.
+- Keep supported browser information synchronized across your Salys experience.
+
+### Lightweight design
+
+- Compact application executable.
+- Native Windows technologies.
+- Designed with performance and simplicity in mind.
+
+## Technology
+
+Salys uses a combination of native Windows technologies and modern web rendering.
+
+| Technology         | Purpose                                 |
+| ------------------ | --------------------------------------- |
+| Rust               | Core application                        |
+| Win32 API          | Native Windows integration              |
+| GDI+               | Interface rendering                     |
+| Microsoft WebView2 | Chromium-based web engine               |
+| WinHTTP            | Network communication and update checks |
+| CRX3               | Chrome extension package support        |
+
+## Download & Installation
+
+\<badge color="success">Recommended\</badge> **Download the latest stable release.**
+
+All official downloads are available through GitHub Releases.
+
+\<box border radius="lg" padding={3} gap={3}>   \<title size="lg">Get Salys\</title>   Choose the edition that works best for you.
+
+&#x20; \<row align="center" gap={3}>     \<icon name="monitor-down" size="2xl" color="success" />     \<box flex="1" gap={1}>       \*\*Windows Installer\*\*
+
+```
+  <text color="secondary" size="xs">Recommended · Standard installation</text>
+</box>
+<badge color="success">Setup</badge>
 ```
 
-## Compilar para producción
+&#x20; \</row>   1. Open the [latest release]\([https://github.com/XanderVaz/Salys/releases/latest](https://github.com/XanderVaz/Salys/releases/latest)).   2. Download \`Salys-Setup.exe\`.   3. Run the installer.   4. Follow the installation instructions.
 
-```powershell
-powershell -ExecutionPolicy Bypass -File .\build.ps1 -Test
+&#x20; \<divider color="subtle" />   \<row align="center" gap={3}>     \<icon name="package" size="2xl" />     \<box flex="1" gap={1}>       \*\*Portable Edition\*\*
+
+```
+  <text color="secondary" size="xs">No traditional installation required</text>
+</box>
+<badge>Portable</badge>
 ```
 
-Genera en `dist\`:
+&#x20; \</row>   1. Open the [latest release]\([https://github.com/XanderVaz/Salys/releases/latest](https://github.com/XanderVaz/Salys/releases/latest)).   2. Download \`Salys-Portable.zip\`.   3. Extract the ZIP file.   4. Run \`Salys.exe\`. \</box>
 
-- `Salys.exe`: el navegador
-- `Salys-Setup.exe`: el instalador
-- `Salys-Portable.zip`: versión portátil
+### Quick Install with PowerShell
 
-Sin `-Test` no se ejecutan las pruebas. Solo el ejecutable: `cargo build --release -p salys`
-(queda en `target\release\salys.exe`).
+You can download and launch the latest installer directly from PowerShell.
 
-## Inicio de sesión con Google
+Open PowerShell and execute:
 
-Google no permite que navegadores de terceros usen la sincronización de Chrome (la cerró en 2021).
-Salys sincroniza marcadores, historial y ajustes entre tus equipos con Salys, usando tu Google Drive.
-Las contraseñas y los datos que ya tienes en Chrome no se sincronizan (puedes importarlos).
+```powershell
+$repo = "XanderVaz/Salys"
+$api = "https://api.github.com/repos/$repo/releases/latest"
 
-Para activarlo necesitas tus propias credenciales:
+Write-Host "Checking the latest Salys release..." -ForegroundColor Cyan
 
-1. Entra en https://console.cloud.google.com/ y crea un proyecto.
-2. Activa la **Google Drive API**.
-3. Configura la pantalla de consentimiento (tipo "Externo") y agrega tu correo como usuario de prueba.
-4. En Credenciales crea un **ID de cliente de OAuth** de tipo **App de escritorio** y descarga el JSON.
-5. Guárdalo como `google.json` junto a `Salys.exe` (o en la raíz del proyecto antes de compilar).
+$release = Invoke-RestMethod -Uri $api
 
-Varias cuentas: icono de cuenta > "Añadir otra cuenta". Cada una tiene su propio perfil (cookies,
-marcadores, historial y sincronización). Si la app está en modo "Prueba", agrega cada correo como
-usuario de prueba.
+$installer = $release.assets |
+    Where-Object { $_.name -eq "Salys-Setup.exe" } |
+    Select-Object -First 1
 
-En modo "Prueba" Google caduca la sesión de sincronización cada 7 días; para evitarlo, publica la app
-desde la pantalla de consentimiento. No subas `google.json` a repositorios públicos.
+if (-not $installer) {
+    throw "Salys-Setup.exe was not found in the latest release."
+}
 
-## Opcional
+$tempPath = Join-Path $env:TEMP "Salys-Setup.exe"
 
-- Icono: `python assets/make-icon.py` (requiere `pip install pillow`).
-- Firma digital: sin firmar el `.exe`, Windows SmartScreen puede mostrar una advertencia.
+Write-Host "Downloading Salys $($release.tag_name)..." -ForegroundColor Cyan
 
-## Actualizaciones
+Invoke-WebRequest -Uri $installer.browser_download_url -OutFile $tempPath
 
-Necesitas un repositorio **público** en GitHub (sin `google.json`).
+Write-Host "Download completed!" -ForegroundColor Green
+Write-Host "Launching Salys installer..." -ForegroundColor Cyan
 
-1. Sube el proyecto:
+Start-Process -FilePath $tempPath -Wait
+```
 
-       git init
-       git add .
-       git commit -m "Salys"
-       git branch -M main
-       git remote add origin https://github.com/TU_USUARIO/Salys.git
-       git push -u origin main
+The installer may request Windows administrator permission depending on the installation options.
 
-2. Para publicar una versión, crea una etiqueta con un número mayor que el anterior:
+## System Requirements
 
-       git tag v1.0.0
-       git push origin v1.0.0
+| Requirement      | Details                                   |
+| ---------------- | ----------------------------------------- |
+| Operating System | Windows 10 / Windows 11                   |
+| Architecture     | 64-bit                                    |
+| Web Engine       | Microsoft Edge WebView2 Runtime           |
+| Internet         | Required for browsing and online features |
 
-   GitHub compila y publica el Release. Instala Salys desde el `Salys-Setup.exe` de ese Release.
-3. Las siguientes etiquetas (`v1.0.1`, ...) aparecen como aviso dentro de Salys, o en
-   Ajustes > Información > Buscar actualizaciones.
+**WebView2 Runtime**
 
-Si compilas en tu equipo: `.\build.ps1 -Repo TU_USUARIO/Salys`.
-El `google.json` no viaja al repositorio: ponlo junto a `Salys.exe` en cada equipo.
+Salys requires the Microsoft Edge WebView2 Runtime. It may already be installed on your system.
 
-## Licencia
+If it is missing, download it from Microsoft's official website:
 
-MIT (ver `LICENSE`). Basado en un proyecto de madriztra; su aviso de copyright debe conservarse.
+[Download Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/en-us/microsoft-edge/webview2/)
+
+## Performance
+
+Salys is designed to keep its application footprint small.
+
+- Compact executable size.
+- Lightweight native application layer.
+- Efficient Windows integration.
+
+Memory consumption may vary depending on open tabs, websites, extensions, and WebView2 processes.
+
+## Releases & Updates
+
+New versions of Salys are published through GitHub Releases.
+
+Each release may include:
+
+- New features.
+- Performance improvements.
+- Bug fixes.
+- Interface enhancements.
+- Compatibility updates.
+
+### Available Downloads
+
+| File                 | Description       |
+| -------------------- | ----------------- |
+| `Salys-Setup.exe`    | Windows installer |
+| `Salys-Portable.zip` | Portable version  |
+
+\<div align="center">
+
+[**View All Releases**](https://github.com/XanderVaz/Salys/releases)
+
+\</div>
+
+## Roadmap
+
+Salys continues to evolve. Planned improvements may include:
+
+- [ ] Additional interface customization.
+- [ ] More browser productivity features.
+- [ ] Improved extension compatibility.
+- [ ] Further performance optimizations.
+- [ ] Additional synchronization improvements.
+
+## Issues & Feedback
+
+Found a bug or have an idea to improve Salys?
+
+Your feedback helps make Salys better.
+
+[**Open an Issue on GitHub**](https://github.com/XanderVaz/Salys/issues)
+
+Please include:
+
+- Salys version.
+- Windows version.
+- A description of the issue.
+- Steps to reproduce it, if possible.
+- Screenshots when relevant.
+
+## License & Notices
+
+Please review the repository's `LICENSE` file for the applicable license terms and third-party notices.
+
+Salys uses third-party technologies, including Rust and Microsoft WebView2, which remain subject to their respective licenses and terms.
+
+---
+
+\<div align="center">
+
+### Salys
+
+**Browse freely. Keep it simple.**
+
+[Download Latest Version](https://github.com/XanderVaz/Salys/releases/latest) · [GitHub Issues](https://github.com/XanderVaz/Salys/issues)
+
+Made with care for Windows.
+
+\</div>
+
