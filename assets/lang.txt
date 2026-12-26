@@ -533,3 +533,10 @@ Tampilkan semua unduhan|Show all downloads|Ver todas las descargas|Show all down
 Cari unduhan|Search downloads|Buscar en descargas|Search downloads|Search downloads|Search downloads
 Edit|Edit|Editar|Edit|Edit|Edit
 Mode AI|AI Mode|Modo IA|AI Mode|AI Mode|AI Mode
+Tab baru di sebelah kanan|New tab to the right|Nueva pestaña a la derecha|New tab to the right|New tab to the right|New tab to the right
+Tutup tab di sebelah kanan|Close tabs to the right|Cerrar pestañas a la derecha|Close tabs to the right|Close tabs to the right|Close tabs to the right
+Hapus data penjelajahan|Clear browsing data|Borrar datos de navegación|Clear browsing data|Clear browsing data|Clear browsing data
+Tentang Salys|About Salys|Información de Salys|About Salys|About Salys|About Salys
+Simpan halaman|Save page as|Guardar página como|Save page as|Save page as|Save page as
+Alat pengembang|Developer tools|Herramientas para desarrolladores|Developer tools|Developer tools|Developer tools
+Untuk sinkronisasi, taruh google.json di sebelah Salys.exe (lihat README).|To sync, put google.json next to Salys.exe (see the README).|Para sincronizar, pon google.json junto a Salys.exe (ver README).|To sync, put google.json next to Salys.exe (see the README).|To sync, put google.json next to Salys.exe (see the README).|To sync, put google.json next to Salys.exe (see the README).

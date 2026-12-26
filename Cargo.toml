@@ -1,9 +1,9 @@
 [package]
 name = "salys"
-version = "1.2.4"
+version = "1.2.5"
 edition = "2021"
 description = "A light web browser for Windows, written in Rust"
-repository = "https://github.com/XanderVaz/Salys/"  # activa las actualizaciones
+repository = "https://github.com/XanderVaz/Salys"  # activa las actualizaciones
 
 [workspace]
 members = ["setup"]

@@ -137,7 +137,7 @@ impl App {
             ),
             _ => {
                 let ready = google::config(&self.dir).is_some();
-                let sub = if ready { tr("Nama dan foto profilmu tampil di Salys") } else { tr("Versi ini belum mendukung login Google. Semua fitur lain tetap jalan tanpa akun.") };
+                let sub = if ready { tr("Nama dan foto profilmu tampil di Salys") } else { tr("Untuk sinkronisasi, taruh google.json di sebelah Salys.exe (lihat README).") };
                 (tr("Belum masuk").to_string(), sub.to_string(), if ready { "Masuk dengan Google" } else { "" }, Hit::Login, ready)
             }
         };

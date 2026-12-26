@@ -1978,7 +1978,7 @@ impl App {
                     let t = &self.tabs[self.active];
                     let zoom = t.view.as_ref().filter(|_| t.page == Page::Web).map(|v| v.zoom_now());
                     let step = |glyph, text: &str, c| Item { look: Look::Zoom, ev: zoom.map(|_| Ev::Cmd(c)), ..item(glyph, text, "", None) };
-                    let v = vec![
+                    let mut v = vec![
                         cmd("\u{E710}", "Tab baru", "Ctrl+T", Cmd::NewTab),
                         item("\u{E78B}", "Jendela baru", "Ctrl+N", Some(Ev::NewWindow)),
                         cmd("\u{E727}", "Jendela privat", "Ctrl+Shift+N", Cmd::Private),
@@ -2000,9 +2000,19 @@ impl App {
                         cmd("\u{F2B7}", if t.translated { "Tampilkan halaman asli" } else { "Terjemahkan halaman" }, "Alt+T", Cmd::Translate),
                         cmd("\u{E740}", "Layar penuh", "F11", Cmd::Fullscreen),
                         sep(),
+                        item("\u{E74D}", "Hapus data penjelajahan", "Ctrl+Shift+Del", Some(Ev::AskClearData)),
                         cmd("\u{E713}", "Pengaturan", "", Cmd::Settings),
+                        item("\u{E946}", "Tentang Salys", "", Some(Ev::About)),
                         cmd("\u{E7E8}", "Keluar", "", Cmd::Quit),
                     ];
+                    if t.page == Page::Web {
+                        // Page tools, offered only where there is a page.
+                        if let Some(at) = v.iter().position(|i| matches!(i.ev, Some(Ev::Cmd(Cmd::Print)))) {
+                            v.insert(at, item("\u{E721}", "Cari di halaman", "Ctrl+F", Some(Ev::PageKey(b'F'))));
+                            v.insert(at + 1, item("\u{E74E}", "Simpan halaman", "Ctrl+S", Some(Ev::PageKey(b'S'))));
+                            v.insert(at + 2, item("\u{EC7A}", "Alat pengembang", "F12", Some(Ev::DevTools)));
+                        }
+                    }
                     self.open_menu(v, 300, 1, Some(Hit::Menu));
                 }
                 Modal::ProfileMenu => {
@@ -2049,6 +2059,8 @@ impl App {
                     let mut v = vec![
                         item("\u{E8C8}", "Duplikat tab", "", Some(Ev::Duplicate(id))),
                         item(if muted { "\u{E767}" } else { "\u{E74F}" }, if muted { "Bunyikan tab" } else { "Bisukan tab" }, "", Some(Ev::Mute(id))),
+                        item("\u{E710}", "Tab baru di sebelah kanan", "", Some(Ev::NewTabRight(id))),
+                        item("\u{E72C}", "Muat ulang", "Ctrl+R", Some(Ev::ReloadTab(id))),
                     ];
                     if self.tabs.len() > 1 {
                         v.push(item("\u{E78B}", "Pindahkan tab ke jendela baru", "", Some(Ev::Detach(id))));
@@ -2077,6 +2089,9 @@ impl App {
                     v.push(sep());
                     v.push(item("\u{E711}", "Tutup tab", "Ctrl+W", Some(Ev::CloseTab(id))));
                     v.push(item("\u{E8BB}", "Tutup tab lainnya", "", Some(Ev::CloseOthers(id))));
+                    if self.index(id).is_some_and(|i| i + 1 < self.tabs.len()) {
+                        v.push(item("\u{E8BB}", "Tutup tab di sebelah kanan", "", Some(Ev::CloseRight(id))));
+                    }
                     self.open_menu(v, 300, 3, None);
                 }
                 Modal::GroupMenu(id) => {
@@ -2967,6 +2982,11 @@ impl App {
                 self.dialog_buttons(&c, p, ok, *cancel);
             }
             Kind::Dls => self.paint_dl_pop(&c, p.w, p.h, p.sel),
+        }
+        // A thin border: on a light page a white menu or dialog would otherwise melt into it.
+        let line = lerp(k.hover, k.dim, 0.3);
+        for side in [rect(0, 0, p.w, 1), rect(0, p.h - 1, p.w, 1), rect(0, 0, 1, p.h), rect(p.w - 1, 0, 1, p.h)] {
+            c.fill(&side, line);
         }
         buf.copy_to(dc, 0, 0);
     }

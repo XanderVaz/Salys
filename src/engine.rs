@@ -824,6 +824,10 @@ impl View {
     pub fn forward(&self) {
         let _ = unsafe { self.web.GoForward() };
     }
+    pub fn dev_tools(&self) {
+        let _ = unsafe { self.web.OpenDevToolsWindow() };
+    }
+
     pub fn reload(&self) {
         let _ = unsafe { self.web.Reload() };
     }

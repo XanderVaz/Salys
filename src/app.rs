@@ -38,6 +38,8 @@ mod ui;
 mod sync;
 #[path = "multi.rs"]
 mod multi;
+#[path = "tabops.rs"]
+mod tabops;
 #[path = "homebox.rs"]
 mod homebox;
 #[path = "tabdrag.rs"]
@@ -86,6 +88,7 @@ pub enum Cmd {
     Star, History, Bookmarks, Downloads, Settings, Memory, Private, ToggleBar, Fullscreen, Print,
     ZoomIn, ZoomOut, ZoomReset, Quit, Burn, Unfull,
     Pip, SideTabs, Extensions, Reader, Translate, Media,
+    ClearData,
 }
 
 pub enum ExtEv {
@@ -165,6 +168,13 @@ pub enum Ev {
     DropHint(Option<i32>),
     Join(i32, String),
     CheckUpdate,
+    NewTabRight(u64),
+    ReloadTab(u64),
+    CloseRight(u64),
+    PageKey(u8),
+    DevTools,
+    AskClearData,
+    About,
     DelFile(String),
     Char(u32),
     /// Move (relaunch) to a named profile; "default" is the main one.
@@ -475,7 +485,7 @@ fn colors(_theme: usize, dark: bool, black: bool) -> Colors {
     if black {
         Colors { frame: 0, bar: 0x121212, field: 0x1f1f1f, text: 0xe8eaed, dim: 0x9aa0a6, hover: 0x333437, page: 0 }
     } else if dark {
-        Colors { frame: 0x202124, bar: 0x35363a, field: 0x202124, text: 0xe8eaed, dim: 0x9aa0a6, hover: 0x4a4b4f, page: 0x202124 }
+        Colors { frame: 0x202124, bar: 0x35363a, field: 0x292a2d, text: 0xe8eaed, dim: 0x9aa0a6, hover: 0x4a4b4f, page: 0x202124 }
     } else {
         Colors { frame: 0xdee1e6, bar: 0xffffff, field: 0xf1f3f4, text: 0x1f1f1f, dim: 0x5f6368, hover: 0xdadce0, page: 0xffffff }
     }
@@ -730,6 +740,8 @@ fn map_key(vk: u16, ctrl: bool, shift: bool, alt: bool) -> Option<Cmd> {
         },
         (true, true, false) => match v {
             VK_T => Reopen,
+            VK_W => Quit,
+            VK_DELETE => ClearData,
             VK_N => Private,
             VK_B => ToggleBar,
             VK_O => Bookmarks,
@@ -1968,6 +1980,18 @@ impl App {
             Ev::DropHint(x) => self.drop_hint(x),
             Ev::Join(x, url) => self.join(x, &url),
             Ev::CheckUpdate => self.check_update(),
+            Ev::NewTabRight(id) => self.new_tab_right(id),
+            Ev::ReloadTab(id) => self.reload_tab(id),
+            Ev::CloseRight(id) => self.close_right(id),
+            Ev::PageKey(k) => self.page_key(k),
+            Ev::DevTools => self.dev_tools(),
+            Ev::AskClearData => self.modals.push(Modal::ConfirmClearData),
+            Ev::About => {
+                if self.tabs[self.active].page != Page::Settings {
+                    self.toggle_page(Page::Settings);
+                }
+                (self.section, self.scroll) = (9, 0);
+            }
             Ev::DelFile(f) => self.dl_delete(&f),
             Ev::Char(ch) => paint = self.dl_type(ch),
             Ev::SwitchProfile(name) => self.switch_profile(&name),
@@ -2592,6 +2616,7 @@ impl App {
         let n = self.tabs.len();
         match c {
             Cmd::NewWindow => self.new_window(None),
+            Cmd::ClearData => self.modals.push(Modal::ConfirmClearData),
             Cmd::NewTab => {
                 let own = self.ext_newtab();
                 let i = self.add_tab(own.as_deref().unwrap_or("salys://home"), "");
