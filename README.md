@@ -1,160 +1,109 @@
+<p align="center"><img src="images/icon.png" width="128" alt="Ikon Madify"></p>
 
+<h1 align="center">Madify</h1>
 
-\<p align="center">
-&#x20; \<img src="images/icon.png" width="112" alt="Salys icon">
-\</p>
+<p align="center"><b>Browser ringan untuk Windows 10 dan 11, ditulis dengan Rust.</b></p>
 
-\<h1 align="center">Salys\</h1>
+<p align="center">
+  <a href="https://github.com/madriztra/Madify/releases/latest/download/Madify-Setup.exe"><b>Unduh untuk Windows</b></a>
+  &nbsp;·&nbsp; <a href="https://getmadify.github.io/">Website</a>
+  &nbsp;·&nbsp; <a href="https://getmadify.github.io/guide.html">Panduan</a>
+  &nbsp;·&nbsp; <a href="README.md">English</a>
+</p>
 
-\<p align="center">\<b>A lightweight web browser for Windows 10 and 11, written in Rust.\</b>\</p>
+![Madify, browser ringan untuk Windows, dengan gunung api di beranda](images/home.png)
 
-\<p align="center">   \<a href="[https://github.com/XanderVaz/Salys/releases/latest](https://github.com/XanderVaz/Salys/releases/latest)">     \<img src="[https://img.shields.io/github/v/release/XanderVaz/Salys?color=0e9f9a&label=version](https://img.shields.io/github/v/release/XanderVaz/Salys?color=0e9f9a\&label=version)" alt="Latest version">   \</a>   \<img src="[https://img.shields.io/badge/Windows-10%20%7C%2011-1685d8](https://img.shields.io/badge/Windows-10%20%7C%2011-1685d8)" alt="Windows 10 and 11">   \<img src="[https://img.shields.io/badge/Rust-powered-orange?logo=rust](https://img.shields.io/badge/Rust-powered-orange?logo=rust)" alt="Powered by Rust">   \<img src="[https://img.shields.io/badge/Chromium-WebView2-1685d8?logo=microsoftedge](https://img.shields.io/badge/Chromium-WebView2-1685d8?logo=microsoftedge)" alt="WebView2"> \</p>
+**Madify adalah browser gratis dan ringan untuk Windows 10 dan Windows 11.** Ada 12 tema warna, DNS terenkripsi, pemblokir iklan dan pelacak, pengelola unduhan, dan tab privat yang menutup sendiri.
 
-\<p align="center">   \<a href="[https://github.com/XanderVaz/Salys/releases/latest](https://github.com/XanderVaz/Salys/releases/latest)">\<b>Download for Windows\</b>\</a>   \&nbsp;·\&nbsp;   \<a href="[https://github.com/XanderVaz/Salys/issues](https://github.com/XanderVaz/Salys/issues)">Report a problem\</a>   \&nbsp;·\&nbsp;   \<a href="[https://github.com/XanderVaz/Salys/releases](https://github.com/XanderVaz/Salys/releases)">All releases\</a> \</p>
+## Dibangun dengan
 
-\<p align="center">
-&#x20; \<img src="images/screenshots/home.png" alt="Salys browser showing its home page">
-\</p>
+- **Rust** — seluruh browser: jendela, tab, menu, pengaturan, beranda
+- **Win32 API + GDI+** — jendela native dan antarmuka yang digambar sendiri
+- **Microsoft WebView2 (Chromium)** — merender halaman web; sudah ada di Windows 11
+- **WinHTTP** — cek pembaruan dan unduhan
+- **Chrome Web Store (CRX3)** — memasang ekstensi
 
-**Salys is a lightweight desktop web browser for Windows 10 and Windows 11.** Built with Rust and powered by Microsoft's WebView2 (Chromium), it combines a native Windows interface with a modern web browsing experience.
+## Fitur khas
 
-The application is designed to stay compact, responsive, and easy to use, without sacrificing the essential features of a desktop browser.
+| | |
+| --- | --- |
+| **Kawah Hidup** | Gunung api di beranda. Lavanya membesar saat memori naik, dan langitnya mengikuti jam. |
+| **Tab Bara** | Tab privat yang menutup sendiri beserta riwayat dan cookie-nya setelah 5 sampai 60 menit. Login di tab biasa tetap aman. |
+| **Meter Api** | Pemakaian memori langsung di toolbar. Satu klik menidurkan semua tab lain tanpa menutupnya. |
+| **Batas memori** | Tentukan batasnya. Kalau terlewati, tab yang tidak sedang dilihat langsung ditidurkan. |
 
-## Why Salys
+## Fitur lainnya
 
-Salys uses native Windows technologies for its application interface, while Microsoft WebView2 handles website rendering.
+- 12 tema, 6 wallpaper bawaan atau gambar sendiri, mode gelap, dan mode terang yang lembut
+- Unduhan dengan kecepatan asli, sisa waktu, jeda, lanjutkan, dan folder pilihan sendiri
+- Unduh media untuk berkas video dan audio langsung serta HLS (bukan YouTube atau media ber-DRM)
+- DNS terenkripsi: Google, Cloudflare, Quad9, AdGuard, OpenDNS, CleanBrowsing, atau server sendiri
+- Pemblokir iklan dan pelacak dari [EasyList dan EasyPrivacy](https://easylist.to/), plus iklan YouTube dan Spotify. Tab pop-up dan halaman penipuan yang dikenal juga dicegah
+- Terjemahan halaman langsung di tempat, ke 22 bahasa (`Alt+T`)
+- Ekstensi dari Chrome Web Store, berkas `.crx`, atau folder
+- Zoom per situs, dan pilihan menggelapkan situs yang tidak punya mode gelap
+- Mode warna AMOLED, tampilan ringkas, ukuran tampilan 90% sampai 150%, serta toolbar dan halaman awal yang bisa diatur
+- Daftar situs yang tidak pernah ditidurkan
+- Profil, grup tab, tab tersemat, dan tab vertikal yang terbuka saat disentuh kursor
+- Impor kata sandi dari berkas CSV
+- Sinkron bookmark, riwayat, dan pengaturan lewat Google Drive milikmu (opsional)
+- Notifikasi situs di Windows, untuk situs yang kamu izinkan
+- Pintasan yang bisa diubah dan mesin pencari sendiri
+- Folder bookmark, serta impor dan ekspor bookmark
+- Bahasa Indonesia, English, Español, 中文, العربية (tampilan kanan ke kiri), Tiếng Việt, dan Русский
+- Bookmark, riwayat, jendela privat, zoom, cetak, cari di halaman, dan pemulihan sesi
 
-The browser's executable is designed to remain under 5 MB, keeping the application itself compact. Web content runs through WebView2, so actual memory usage depends on the pages, tabs, and extensions you use.
+![Pengaturan tema Madify](images/themes.png)
 
-## Built with
+## Pasang
 
-- **Rust** — the core application and browser logic.
-- **Win32 API** — native Windows window and system integration.
-- **GDI+** — custom interface rendering.
-- **Microsoft WebView2 (Chromium)** — modern web page rendering.
-- **WinHTTP** — network communication and update checks.
-- **Chrome Web Store (CRX3)** — compatible browser extension packages.
+1. Unduh **Madify-Setup.exe** dari [rilis terbaru](https://github.com/madriztra/Madify/releases/latest).
+2. Buka, pilih **Indonesia**, lalu **Pasang sekarang**. Tidak perlu hak administrator.
+3. Kalau Madify sudah terpasang, installer akan mendeteksinya dan menawarkan pembaruan.
 
-## Signature features
+Madify belum punya tanda tangan digital, jadi Windows SmartScreen bisa memunculkan peringatan. Cocokkan SHA-256 berkasnya dengan halaman rilis sebelum memilih **More info → Run anyway**.
 
-| Feature               | Description                                                                              |
-| --------------------- | ---------------------------------------------------------------------------------------- |
-| **Native interface**  | A custom Windows interface designed for a clean and straightforward browsing experience. |
-| **Chromium browsing** | Websites are rendered using Microsoft WebView2, based on the Chromium engine.            |
-| **Tab browsing**      | Keep multiple websites open and switch between them.                                     |
-| **Chrome extensions** | Extend the browser with compatible extensions from the Chrome Web Store.                 |
-| **Portable edition**  | Run Salys from an extracted folder without a traditional installation.                   |
-| **Google Drive Sync** | Synchronize supported browser information through your own Google Drive account.         |
-
-## Screenshots
-
-\<p align="center">
-&#x20; \<img src="images/screenshots/browser.png" alt="Salys browser interface">
-\</p>
-
-\<table>
-&#x20; \<tr>
-&#x20;   \<td>\<img src="images/screenshots/tabs.png" alt="Salys tabs">\</td>
-&#x20;   \<td>\<img src="images/screenshots/settings.png" alt="Salys settings">\</td>
-&#x20; \</tr>
-&#x20; \<tr>
-&#x20;   \<td>\<img src="images/screenshots/extensions.png" alt="Salys extensions">\</td>
-&#x20;   \<td>\<img src="images/screenshots/sync.png" alt="Salys synchronization">\</td>
-&#x20; \</tr>
-\</table>
-
-## Install
-
-1. Download **Salys-Setup.exe** from the [latest release](https://github.com/XanderVaz/Salys/releases/latest).
-2. Open the installer.
-3. Follow the installation instructions.
-4. Launch Salys from Windows.
-
-### Portable version
-
-Prefer not to install anything?
-
-1. Download **Salys-Portable.zip** from the [latest release](https://github.com/XanderVaz/Salys/releases/latest).
-2. Extract the ZIP file into your preferred folder.
-3. Run `Salys.exe`.
-
-### Install from PowerShell
-
-You can download the latest installer directly from PowerShell:
+Microsoft sudah memeriksa installer 1.2.1 dan memutuskan berkas itu bukan malware. Sejak 1.2.1 berkas rilis dibangun secara terbuka oleh GitHub Actions, jadi asalnya bisa dicek dengan [GitHub CLI](https://cli.github.com/):
 
 ```powershell
-$f = "$env:TEMP\Salys-Setup.exe"
-
-Invoke-WebRequest `
-  https://github.com/XanderVaz/Salys/releases/latest/download/Salys-Setup.exe `
-  -OutFile $f
-
-Start-Process $f -Wait
+gh attestation verify Madify-Setup.exe --repo madriztra/Madify-Source
 ```
 
-### Remove
+### Versi portable
 
-To uninstall Salys, open **Settings → Apps → Installed apps** in Windows and select Salys.
+Unduh **Madify-Portable.zip** dari [rilis terbaru](https://github.com/madriztra/Madify/releases/latest), ekstrak, lalu jalankan `Madify.exe`. Datamu tersimpan di folder `data` di sebelahnya.
 
-For the portable edition, close the browser and remove its extracted folder.
+### Pasang lewat PowerShell
 
-**Requirements:** Windows 10 or Windows 11 (64-bit) and the [Microsoft WebView2 Runtime](https://developer.microsoft.com/en-us/microsoft-edge/webview2/). WebView2 is already included in many Windows installations.
+Versi 1.0.1 ke atas bisa dipasang tanpa jendela:
 
-## Privacy & synchronization
+```powershell
+$f = "$env:TEMP\Madify-Setup.exe"
+Invoke-WebRequest https://github.com/madriztra/Madify/releases/latest/download/Madify-Setup.exe -OutFile $f
+Get-FileHash $f
+Start-Process $f --silent -Wait
+```
 
-Salys supports optional synchronization through your own Google Drive account.
+`Get-FileHash` menampilkan SHA-256, supaya bisa kamu cocokkan dengan halaman rilis. Perintah yang sama juga dipakai untuk memperbarui. Tutup Madify dulu.
 
-Your browser synchronization settings determine which supported information is synchronized. You can use Salys without enabling this feature.
+**Kebutuhan:** Windows 10 atau 11 (64-bit) dan [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/), yang sudah ada di Windows 11.
 
-Web pages are rendered by Microsoft WebView2, which follows Microsoft's own privacy and security practices.
+## Segera hadir: Madify Engine
 
-## FAQ
+Kami sedang menjajaki perpindahan dari Microsoft WebView2 ke mesin web buatan sendiri, **Madify Engine**, di pembaruan mendatang. Masih tahap awal dan belum ada tanggal rilisnya.
 
-**Is Salys free?**
+## Linux dan macOS
 
-Check the latest release and its accompanying notes for the current distribution terms.
+Belum tersedia. Versi [Linux](https://github.com/madriztra/Madify/issues/1) direncanakan dan versi [macOS](https://github.com/madriztra/Madify/issues/2) masih dipertimbangkan, keduanya belum punya tanggal rilis. Beri 👍 di issue yang kamu inginkan.
 
-**Is Salys a Chromium browser?**
+## Privasi
 
-Salys uses Microsoft WebView2, which is based on Chromium, to render web pages. Its desktop interface is built separately using Rust and native Windows technologies.
+Bookmark, riwayat, dan pengaturan tetap di komputermu, kecuali kamu menyalakan sinkron, yang menyimpan salinannya di Google Drive milikmu. Madify tidak mengumpulkan data pemakaian. Satu-satunya server Madify hanya mengurus login Google dan sinkron, dan tidak menerima kata sandi, bookmark, atau riwayatmu. Saat kamu menerjemahkan halaman atau teks pilihan, teksnya dikirim ke Google Translate. Baca [kebijakan privasi](https://getmadify.github.io/privacy.html).
 
-**Does Salys support Chrome extensions?**
+## Masukan
 
-Yes. Salys supports compatible extensions distributed through the Chrome Web Store and CRX3 packages.
-
-**Does Salys have a portable version?**
-
-Yes. Download `Salys-Portable.zip`, extract it, and run `Salys.exe`.
-
-**Does Salys require WebView2?**
-
-Yes. Microsoft WebView2 provides the browser engine. If it is missing, install the [WebView2 Runtime](https://developer.microsoft.com/en-us/microsoft-edge/webview2/).
-
-**How much memory does it use?**
-
-The native application is designed to have a small memory footprint. Total usage changes depending on the websites, tabs, and extensions running through WebView2.
-
-## Updates
-
-New versions of Salys are distributed through GitHub Releases.
-
-Updates may include:
-
-- New browser features.
-- Interface improvements.
-- Performance optimizations.
-- Bug fixes.
-- Compatibility improvements.
-
-Visit the [latest release](https://github.com/XanderVaz/Salys/releases/latest) to get the newest version.
-
-## Feedback
-
-Found a problem or have an idea?
-
-[Open an issue](https://github.com/XanderVaz/Salys/issues) and include your Salys version, Windows version, and a description of the problem.
+Ada masalah atau ide? [Buat issue](https://github.com/madriztra/Madify/issues/new/choose), boleh dalam bahasa Indonesia. Mau bantu kodenya? Madify kini open source di [madriztra/Madify-Source](https://github.com/madriztra/Madify-Source) — lihat [cara berkontribusi](CONTRIBUTING.md).
 
 ---
 
-\<p align="center">   \<b>Salys\</b>\<br>   Browse your way.   \<br>\<br>   \<a href="[https://github.com/XanderVaz/Salys/releases/latest](https://github.com/XanderVaz/Salys/releases/latest)">Download Salys\</a>   \&nbsp;·\&nbsp;   \<a href="[https://github.com/XanderVaz/Salys/issues](https://github.com/XanderVaz/Salys/issues)">Feedback\</a>   \<br>\<br>   \<sub>Made with Rust for Windows.\</sub> \</p>
-
+© 2026 madriztra. Madify open source di bawah [lisensi MIT](https://github.com/madriztra/Madify-Source/blob/main/LICENSE); kode sumbernya ada di [madriztra/Madify-Source](https://github.com/madriztra/Madify-Source). Repo ini berisi rilis, dokumentasi, dan pelacak issue.
