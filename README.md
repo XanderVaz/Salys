@@ -1,7 +1,7 @@
 
 
 <p align="center">
-&#x20; <img src="images/icon.png" width="112" alt="Salys icon">
+&#x20; <img src="images/01_app_icon_master.png" width="112" alt="Salys icon">
 </p>
 
 <h1 align="center">Salys</h1>
