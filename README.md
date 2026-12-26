@@ -156,14 +156,5 @@ Found a problem or have an idea?
 
 ---
 
-\<p align="center">
-&#x20; \<b>Salys\</b>\<br>
-&#x20; Browse your way.
-&#x20; \<br>\<br>
-&#x20; \<a href="[https://github.com/XanderVaz/Salys/releases/latest](https://github.com/XanderVaz/Salys/releases/latest)">Download Salys\</a>
-&#x20; \&nbsp;·\&nbsp;
-&#x20; \<a href="[https://github.com/XanderVaz/Salys/issues](https://github.com/XanderVaz/Salys/issues)">Feedback\</a>
-&#x20; \<br>\<br>
-&#x20; \<sub>Made with Rust for Windows.\</sub>
-\</p>
+\<p align="center">   \<b>Salys\</b>\<br>   Browse your way.   \<br>\<br>   \<a href="[https://github.com/XanderVaz/Salys/releases/latest](https://github.com/XanderVaz/Salys/releases/latest)">Download Salys\</a>   \&nbsp;·\&nbsp;   \<a href="[https://github.com/XanderVaz/Salys/issues](https://github.com/XanderVaz/Salys/issues)">Feedback\</a>   \<br>\<br>   \<sub>Made with Rust for Windows.\</sub> \</p>
 
