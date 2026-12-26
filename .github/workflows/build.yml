@@ -1,0 +1,64 @@
+name: Build
+
+# Pushing a tag such as v1.2.0 builds Salys and publishes it as a release, which installed copies pick up.
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust
+        shell: pwsh
+        run: rustup default stable
+
+      - name: Version from the tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        run: |
+          $v = $env:GITHUB_REF_NAME.Substring(1)
+          $re = [regex]'(?m)^version = "[^"]*"'
+          foreach ($f in 'Cargo.toml', 'setup/Cargo.toml') {
+            [IO.File]::WriteAllText("$PWD/$f", $re.Replace([IO.File]::ReadAllText("$PWD/$f"), "version = `"$v`"", 1))
+          }
+
+      - name: Test and build
+        shell: pwsh
+        env:
+          SALYS_REPO: ${{ github.repository }}
+        run: |
+          ./build.ps1 -Test
+          "Commit ``$env:GITHUB_SHA``", '' >> $env:GITHUB_STEP_SUMMARY
+          Get-ChildItem dist | ForEach-Object { "- ``$($_.Name)`` SHA-256 ``$((Get-FileHash $_ -Algorithm SHA256).Hash.ToLower())``" } >> $env:GITHUB_STEP_SUMMARY
+
+      - name: Attest
+        continue-on-error: true
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            dist/Salys-Setup.exe
+            dist/Salys-Portable.zip
+            dist/Salys.exe
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: salys
+          path: dist/*
+          if-no-files-found: error
+
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create $env:GITHUB_REF_NAME dist/Salys-Setup.exe dist/Salys.exe dist/Salys-Portable.zip --title "Salys $env:GITHUB_REF_NAME" --generate-notes
