@@ -1,183 +1,160 @@
-<p align="center"><img src="images/icon.png" width="128" alt="Madify icon"></p>
 
-<h1 align="center">Madify</h1>
+
+<p align="center">
+&#x20; <img src="images/icon.png" width="112" alt="Salys icon">
+</p>
+
+<h1 align="center">Salys</h1>
 
 <p align="center"><b>A lightweight web browser for Windows 10 and 11, written in Rust.</b></p>
 
-<p align="center">
-  <a href="https://github.com/madriztra/Madify/releases/latest"><img src="https://img.shields.io/github/v/release/madriztra/Madify?color=e02a55&label=version" alt="Latest version"></a>
-  <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-ff7a2f" alt="Windows 10 and 11">
-  <img src="https://img.shields.io/badge/installer-4.2%20MB-ffa63a" alt="Installer size 4.2 MB">
-</p>
+<p align="center">   <a href="[https://github.com/XanderVaz/Salys/releases/latest](https://github.com/XanderVaz/Salys/releases/latest)">     <img src="[https://img.shields.io/github/v/release/XanderVaz/Salys?color=0e9f9a&label=version](https://img.shields.io/github/v/release/XanderVaz/Salys?color=0e9f9a\&label=version)" alt="Latest version">   </a>   <img src="[https://img.shields.io/badge/Windows-10%20%7C%2011-1685d8](https://img.shields.io/badge/Windows-10%20%7C%2011-1685d8)" alt="Windows 10 and 11">   <img src="[https://img.shields.io/badge/Rust-powered-orange?logo=rust](https://img.shields.io/badge/Rust-powered-orange?logo=rust)" alt="Powered by Rust">   <img src="[https://img.shields.io/badge/Chromium-WebView2-1685d8?logo=microsoftedge](https://img.shields.io/badge/Chromium-WebView2-1685d8?logo=microsoftedge)" alt="WebView2"> </p>
+
+<p align="center">   <a href="[https://github.com/XanderVaz/Salys/releases/latest](https://github.com/XanderVaz/Salys/releases/latest)"><b>Download for Windows</b></a>   &nbsp;·&nbsp;   <a href="[https://github.com/XanderVaz/Salys/issues](https://github.com/XanderVaz/Salys/issues)">Report a problem</a>   &nbsp;·&nbsp;   <a href="[https://github.com/XanderVaz/Salys/releases](https://github.com/XanderVaz/Salys/releases)">All releases</a> </p>
 
 <p align="center">
-  <a href="https://github.com/madriztra/Madify/releases/latest/download/Madify-Setup.exe"><b>Download for Windows</b></a>
-  &nbsp;·&nbsp; <a href="https://getmadify.github.io/">Website</a>
-  &nbsp;·&nbsp; <a href="https://getmadify.github.io/guide.html">Guide</a>
-  &nbsp;·&nbsp; <a href="README.id.md">Bahasa Indonesia</a>
+&#x20; <img src="images/screenshots/home.png" alt="Salys browser showing its home page">
 </p>
 
-![Madify, a lightweight web browser for Windows, showing its volcano home page](images/home.png)
+**Salys is a lightweight desktop web browser for Windows 10 and Windows 11.** Built with Rust and powered by Microsoft's WebView2 (Chromium), it combines a native Windows interface with a modern web browsing experience.
 
-**Madify is a free, lightweight web browser for Windows 10 and Windows 11.** It has 12 color themes, encrypted DNS, ad and tracker blocking, a download manager, and private tabs that close themselves.
+The application is designed to stay compact, responsive, and easy to use, without sacrificing the essential features of a desktop browser.
 
-[Features](#signature-features) · [Install](#install) · [Shortcuts](#shortcuts) · [Privacy](#privacy) · [FAQ](#faq) · [Source](https://github.com/madriztra/Madify-Source) · [Changelog](CHANGELOG.md)
+## Why Salys
 
-## Why Madify
+Salys uses native Windows technologies for its application interface, while Microsoft WebView2 handles website rendering.
 
-The whole app, from tabs to settings, is native Rust, about 3.6 MB. Nearly half of that is the ad blocker lists. Web pages are rendered by Microsoft's WebView2 (Chromium), which Windows 11 already includes, so sites work the way you expect. The web engine only starts when you open a website.
+The browser's executable is designed to remain under 5 MB, keeping the application itself compact. Web content runs through WebView2, so actual memory usage depends on the pages, tabs, and extensions you use.
 
 ## Built with
 
-- **Rust** — the entire browser: window, tabs, menus, settings, home page
-- **Win32 API + GDI+** — the native window and its own-drawn interface
-- **Microsoft WebView2 (Chromium)** — renders web pages; included with Windows 11
-- **WinHTTP** — update checks and downloads
-- **Chrome Web Store (CRX3)** — installing extensions
+- **Rust** — the core application and browser logic.
+- **Win32 API** — native Windows window and system integration.
+- **GDI+** — custom interface rendering.
+- **Microsoft WebView2 (Chromium)** — modern web page rendering.
+- **WinHTTP** — network communication and update checks.
+- **Chrome Web Store (CRX3)** — compatible browser extension packages.
 
 ## Signature features
 
-| | |
-| --- | --- |
-| **Living Crater** | A volcano on your home page. Its lava grows as memory use rises, and its sky follows the time of day. |
-| **Ember tab** | A private tab that burns itself, its history, and its cookies after 5 to 60 minutes. Your normal tabs stay signed in. |
-| **Fire meter** | Live memory use in the toolbar. One click puts every other tab to sleep without closing it. |
-| **Memory limit** | Choose a ceiling. Past it, tabs you are not looking at go to sleep right away. |
+| Feature               | Description                                                                              |
+| --------------------- | ---------------------------------------------------------------------------------------- |
+| **Native interface**  | A custom Windows interface designed for a clean and straightforward browsing experience. |
+| **Chromium browsing** | Websites are rendered using Microsoft WebView2, based on the Chromium engine.            |
+| **Tab browsing**      | Keep multiple websites open and switch between them.                                     |
+| **Chrome extensions** | Extend the browser with compatible extensions from the Chrome Web Store.                 |
+| **Portable edition**  | Run Salys from an extracted folder without a traditional installation.                   |
+| **Google Drive Sync** | Synchronize supported browser information through your own Google Drive account.         |
 
-## Everything else
+## Screenshots
 
-- **12 themes** that recolor the whole window, with dark mode, AMOLED black, and a soft light mode
-- **6 built-in wallpapers**, or your own image
-- **Downloads** with real speed, time left, pause, resume, and a folder of your choice
-- **Media downloads** for direct video and audio files and HLS streams (not YouTube or DRM-protected media)
-- **Encrypted DNS**: Google, Cloudflare, Quad9, AdGuard, OpenDNS, CleanBrowsing, or your own server
-- **Ad and tracker blocking** built from [EasyList and EasyPrivacy](https://easylist.to/), plus YouTube and Spotify ads. Pop-up tabs and known scam pages are stopped too
-- **Page translation** right in place, in 22 languages
-- **Extensions** from the Chrome Web Store, a `.crx` file, or a folder
-- **Profiles**, tab groups, pinned tabs, and vertical tabs that open on hover
-- **Customizable toolbar and start page**, a compact layout, and an interface size from 90% to 150%
-- **Sites that never sleep**, for music, chat, and long-running pages
-- **Password import** from a CSV file
-- **Optional sync** of bookmarks, history, and settings through your own Google Drive
-- **Website notifications** in Windows, for sites you allow
-- **Shortcuts you can change**, and your own search engines
-- **Bookmark folders** you can drag into order, with import from other browsers and export
-- **Seven languages:** English, Indonesia, Español, 中文, العربية (with a right-to-left layout), Tiếng Việt, Русский
-- **Zoom for each site**, and an option to darken sites without a dark mode
-- Bookmarks, history, private windows, print, find in page, and session restore
-- Update notices inside the browser, checked against the release's SHA-256 before installing
+<p align="center">
+&#x20; <img src="images/screenshots/browser.png" alt="Salys browser interface">
+</p>
 
 <table>
-  <tr>
-    <td><img src="images/themes.png" alt="Madify settings with 12 browser themes"></td>
-    <td><img src="images/downloads.png" alt="Madify download manager with real speed and time left"></td>
-  </tr>
-  <tr>
-    <td><img src="images/dns.png" alt="Encrypted DNS settings in the Neon theme"></td>
-    <td><img src="images/light.png" alt="Madify light mode in the Ocean theme"></td>
-  </tr>
+&#x20; <tr>
+&#x20;   <td><img src="images/screenshots/tabs.png" alt="Salys tabs"></td>
+&#x20;   <td><img src="images/screenshots/settings.png" alt="Salys settings"></td>
+&#x20; </tr>
+&#x20; <tr>
+&#x20;   <td><img src="images/screenshots/extensions.png" alt="Salys extensions"></td>
+&#x20;   <td><img src="images/screenshots/sync.png" alt="Salys synchronization"></td>
+&#x20; </tr>
 </table>
 
 ## Install
 
-1. Download **Madify-Setup.exe** from the [latest release](https://github.com/madriztra/Madify/releases/latest).
-2. Open it and choose **Install now**. No administrator rights are needed.
-3. If Madify is already installed, the installer finds it and offers to update it.
-
-Madify is not code-signed yet, so Windows SmartScreen may show a warning. Compare the file's SHA-256 with the one on the release page before choosing **More info → Run anyway**.
-
-Microsoft reviewed the 1.2.1 installer and decided it is not malware. Since 1.2.1 the release files are built in public by GitHub Actions, so you can check that your download comes from the source code with the [GitHub CLI](https://cli.github.com/):
-
-```powershell
-gh attestation verify Madify-Setup.exe --repo madriztra/Madify-Source
-```
+1. Download **Salys-Setup.exe** from the [latest release](https://github.com/XanderVaz/Salys/releases/latest).
+2. Open the installer.
+3. Follow the installation instructions.
+4. Launch Salys from Windows.
 
 ### Portable version
 
-Download **Madify-Portable.zip** from the [latest release](https://github.com/madriztra/Madify/releases/latest), unzip it, and run `Madify.exe`. Your data stays in the `data` folder next to it.
+Prefer not to install anything?
+
+1. Download **Salys-Portable.zip** from the [latest release](https://github.com/XanderVaz/Salys/releases/latest).
+2. Extract the ZIP file into your preferred folder.
+3. Run `Salys.exe`.
 
 ### Install from PowerShell
 
-Version 1.0.1 and later can install without a window:
+You can download the latest installer directly from PowerShell:
 
 ```powershell
-$f = "$env:TEMP\Madify-Setup.exe"
-Invoke-WebRequest https://github.com/madriztra/Madify/releases/latest/download/Madify-Setup.exe -OutFile $f
-Get-FileHash $f
-Start-Process $f --silent -Wait
-```
+$f = "$env:TEMP\Salys-Setup.exe"
 
-`Get-FileHash` prints the SHA-256, so you can compare it with the release page. Run the same commands to update. Close Madify first.
+Invoke-WebRequest `
+  https://github.com/XanderVaz/Salys/releases/latest/download/Salys-Setup.exe `
+  -OutFile $f
+
+Start-Process $f -Wait
+```
 
 ### Remove
 
-To remove Madify, open **Settings → Apps → Installed apps** in Windows. Your bookmarks and history stay unless you choose to delete them.
+To uninstall Salys, open **Settings → Apps → Installed apps** in Windows and select Salys.
 
-**Requirements:** Windows 10 or 11 (64-bit) and the [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/), included in Windows 11.
+For the portable edition, close the browser and remove its extracted folder.
 
-![Madify installer](images/installer.png)
+**Requirements:** Windows 10 or Windows 11 (64-bit) and the [Microsoft WebView2 Runtime](https://developer.microsoft.com/en-us/microsoft-edge/webview2/). WebView2 is already included in many Windows installations.
 
-## Shortcuts
+## Privacy & synchronization
 
-| Keys | Action |
-| --- | --- |
-| `Ctrl+T` / `Ctrl+W` / `Ctrl+Shift+T` | New tab / close / reopen |
-| `Ctrl+Shift+E` | Ember tab |
-| `Ctrl+Shift+N` | Private window |
-| `Ctrl+Tab` | Switch tab |
-| `Ctrl+L` | Address bar |
-| `Ctrl+Shift+V` | Paste and go, in the address bar |
-| `Ctrl+Enter` | Complete a name with `www.` and `.com`, in the address bar |
-| `Ctrl+D` / `Ctrl+Shift+O` | Bookmark this page / all bookmarks |
-| `Ctrl+H` / `Ctrl+J` | History / downloads |
-| `Ctrl+F` | Find in page |
-| `Ctrl+S` | Save page |
-| `Alt+T` | Translate this page, or show the original |
-| `F11`, then `F11` or `Esc` | Enter and leave full screen |
+Salys supports optional synchronization through your own Google Drive account.
 
-You can change most of these in **Settings → Shortcuts**.
+Your browser synchronization settings determine which supported information is synchronized. You can use Salys without enabling this feature.
 
-## Privacy
-
-Bookmarks, history, and settings stay on your computer unless you turn on sync, which keeps a copy in your own Google Drive. Madify collects no usage data. Its only server handles Google sign-in and sync, and never receives your password, bookmarks, or history. It contacts GitHub to look for new versions, and you can turn that off in **Settings → About**. When you translate a page or selected text, that text is sent to Google Translate. The WebView2 engine is made by Microsoft and follows Microsoft's own privacy terms. Read the full [privacy policy](https://getmadify.github.io/privacy.html).
+Web pages are rendered by Microsoft WebView2, which follows Microsoft's own privacy and security practices.
 
 ## FAQ
 
-**Is Madify free?**
-Yes. It has no ads of its own or paid features, and you do not need an account.
+**Is Salys free?**
 
-**Is Madify a Chromium browser?**
-Web pages are rendered by Microsoft WebView2, which is based on Chromium. The window, tabs, menus, settings, and home page are Madify's own Rust code.
+Check the latest release and its accompanying notes for the current distribution terms.
 
-**Is Madify open source?**
-Yes. Madify is open source under the [MIT license](https://github.com/madriztra/Madify-Source/blob/main/LICENSE). The full source code is at [madriztra/Madify-Source](https://github.com/madriztra/Madify-Source), and contributions are welcome. This repository holds the releases, documentation, and issue tracker.
+**Is Salys a Chromium browser?**
+
+Salys uses Microsoft WebView2, which is based on Chromium, to render web pages. Its desktop interface is built separately using Rust and native Windows technologies.
+
+**Does Salys support Chrome extensions?**
+
+Yes. Salys supports compatible extensions distributed through the Chrome Web Store and CRX3 packages.
+
+**Does Salys have a portable version?**
+
+Yes. Download `Salys-Portable.zip`, extract it, and run `Salys.exe`.
+
+**Does Salys require WebView2?**
+
+Yes. Microsoft WebView2 provides the browser engine. If it is missing, install the [WebView2 Runtime](https://developer.microsoft.com/en-us/microsoft-edge/webview2/).
 
 **How much memory does it use?**
-Before you open a website, only the small Madify app is running. After that, memory depends on the sites you open. The fire meter shows the current total, and the memory limit puts idle tabs to sleep.
 
-**Does it block ads?**
-It blocks ads and trackers with EasyList and EasyPrivacy, and hides YouTube and Spotify ads. Spotify audio ads mixed into the music stream cannot be removed.
+The native application is designed to have a small memory footprint. Total usage changes depending on the websites, tabs, and extensions running through WebView2.
 
-**Can I change the DNS server?**
-Yes, in **Settings → DNS**. Only Madify uses it, so your Windows settings stay the same.
+## Updates
 
-**Does it run on macOS or Linux?**
-Not yet. [Linux](https://github.com/madriztra/Madify/issues/1) is planned and [macOS](https://github.com/madriztra/Madify/issues/2) is under consideration, with no release date for either. Add a 👍 to the one you want.
+New versions of Salys are distributed through GitHub Releases.
 
-## Coming soon: Madify Engine
+Updates may include:
 
-We are exploring a move from Microsoft WebView2 to our own web engine, **Madify Engine**, in a future update. It is still early and there is no release date yet.
+- New browser features.
+- Interface improvements.
+- Performance optimizations.
+- Bug fixes.
+- Compatibility improvements.
 
-## Not included yet
-
-More than one normal window.
+Visit the [latest release](https://github.com/XanderVaz/Salys/releases/latest) to get the newest version.
 
 ## Feedback
 
-If Madify is useful to you, a star helps other people find it.
+Found a problem or have an idea?
 
-Found a problem or have an idea? [Open an issue](https://github.com/madriztra/Madify/issues/new/choose). Want to help with the code? Madify is open source at [madriztra/Madify-Source](https://github.com/madriztra/Madify-Source) — see [how to contribute](CONTRIBUTING.md) and [how to report a security problem](SECURITY.md).
+[Open an issue](https://github.com/XanderVaz/Salys/issues) and include your Salys version, Windows version, and a description of the problem.
 
 ---
 
-© 2026 madriztra. Madify is open source under the [MIT license](https://github.com/madriztra/Madify-Source/blob/main/LICENSE); the source code is at [madriztra/Madify-Source](https://github.com/madriztra/Madify-Source). This repository holds the releases, documentation, and issue tracker.
+<p align="center">   <b>Salys</b><br>   Browse your way.   <br><br>   <a href="[https://github.com/XanderVaz/Salys/releases/latest](https://github.com/XanderVaz/Salys/releases/latest)">Download Salys</a>   &nbsp;·&nbsp;   <a href="[https://github.com/XanderVaz/Salys/issues](https://github.com/XanderVaz/Salys/issues)">Feedback</a>   <br><br>   <sub>Made with Rust for Windows.</sub> </p>
+
