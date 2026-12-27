@@ -1,19 +1,86 @@
-# Salys
 
-Navegador ligero para Windows 10 y 11, escrito en Rust, con interfaz estilo Chrome.
-La interfaz es Rust nativo; las páginas web las dibuja Microsoft WebView2 (Chromium).
 
-## Requisitos
+<p align="center">
+&#x20; <img src="images/01_app_icon_master.png" width="112" alt="Salys icon">
+</p>
 
-1. Windows 10 u 11 de 64 bits.
-2. Visual Studio Build Tools con la carga "Desarrollo para el escritorio con C++" (incluye el SDK de Windows):
-   https://visualstudio.microsoft.com/visual-cpp-build-tools/
-3. Rust (toolchain MSVC): https://rustup.rs/
-4. WebView2 Runtime (Windows 11 ya lo trae): https://developer.microsoft.com/microsoft-edge/webview2/
+<h1 align="center">Salys</h1>
 
-## Ejecutar en desarrollo
+<p align="center"><b>A lightweight web browser for Windows 10 and 11, written in Rust.</b></p>
 
-Abre PowerShell dentro de la carpeta del proyecto:
+<p align="center">   <a href="[https://github.com/XanderVaz/Salys/releases/latest](https://github.com/XanderVaz/Salys/releases/latest)">     <img src="[https://img.shields.io/github/v/release/XanderVaz/Salys?color=0e9f9a&label=version](https://img.shields.io/github/v/release/XanderVaz/Salys?color=0e9f9a\&label=version)" alt="Latest version">   </a>   <img src="[https://img.shields.io/badge/Windows-10%20%7C%2011-1685d8](https://img.shields.io/badge/Windows-10%20%7C%2011-1685d8)" alt="Windows 10 and 11">   <img src="[https://img.shields.io/badge/Rust-powered-orange?logo=rust](https://img.shields.io/badge/Rust-powered-orange?logo=rust)" alt="Powered by Rust">   <img src="[https://img.shields.io/badge/Chromium-WebView2-1685d8?logo=microsoftedge](https://img.shields.io/badge/Chromium-WebView2-1685d8?logo=microsoftedge)" alt="WebView2"> </p>
+
+<p align="center">   <a href="[https://github.com/XanderVaz/Salys/releases/latest](https://github.com/XanderVaz/Salys/releases/latest)"><b>Download for Windows</b></a>   &nbsp;·&nbsp;   <a href="[https://github.com/XanderVaz/Salys/issues](https://github.com/XanderVaz/Salys/issues)">Report a problem</a>   &nbsp;·&nbsp;   <a href="[https://github.com/XanderVaz/Salys/releases](https://github.com/XanderVaz/Salys/releases)">All releases</a> </p>
+
+<p align="center">
+&#x20; <img src="images/screenshots/home.png" alt="Salys browser showing its home page">
+</p>
+
+**Salys is a lightweight desktop web browser for Windows 10 and Windows 11.** Built with Rust and powered by Microsoft's WebView2 (Chromium), it combines a native Windows interface with a modern web browsing experience.
+
+The application is designed to stay compact, responsive, and easy to use, without sacrificing the essential features of a desktop browser.
+
+## Why Salys
+
+Salys uses native Windows technologies for its application interface, while Microsoft WebView2 handles website rendering.
+
+The browser's executable is designed to remain under 5 MB, keeping the application itself compact. Web content runs through WebView2, so actual memory usage depends on the pages, tabs, and extensions you use.
+
+## Built with
+
+- **Rust** — the core application and browser logic.
+- **Win32 API** — native Windows window and system integration.
+- **GDI+** — custom interface rendering.
+- **Microsoft WebView2 (Chromium)** — modern web page rendering.
+- **WinHTTP** — network communication and update checks.
+- **Chrome Web Store (CRX3)** — compatible browser extension packages.
+
+## Signature features
+
+| Feature               | Description                                                                              |
+| --------------------- | ---------------------------------------------------------------------------------------- |
+| **Native interface**  | A custom Windows interface designed for a clean and straightforward browsing experience. |
+| **Chromium browsing** | Websites are rendered using Microsoft WebView2, based on the Chromium engine.            |
+| **Tab browsing**      | Keep multiple websites open and switch between them.                                     |
+| **Chrome extensions** | Extend the browser with compatible extensions from the Chrome Web Store.                 |
+| **Portable edition**  | Run Salys from an extracted folder without a traditional installation.                   |
+| **Google Drive Sync** | Synchronize supported browser information through your own Google Drive account.         |
+
+## Screenshots
+
+<p align="center">
+&#x20; <img src="images/screenshots/browser.png" alt="Salys browser interface">
+</p>
+
+<table>
+&#x20; <tr>
+&#x20;   <td><img src="images/screenshots/tabs.png" alt="Salys tabs"></td>
+&#x20;   <td><img src="images/screenshots/settings.png" alt="Salys settings"></td>
+&#x20; </tr>
+&#x20; <tr>
+&#x20;   <td><img src="images/screenshots/extensions.png" alt="Salys extensions"></td>
+&#x20;   <td><img src="images/screenshots/sync.png" alt="Salys synchronization"></td>
+&#x20; </tr>
+</table>
+
+## Install
+
+1. Download **Salys-Setup.exe** from the [latest release](https://github.com/XanderVaz/Salys/releases/latest).
+2. Open the installer.
+3. Follow the installation instructions.
+4. Launch Salys from Windows.
+
+### Portable version
+
+Prefer not to install anything?
+
+1. Download **Salys-Portable.zip** from the [latest release](https://github.com/XanderVaz/Salys/releases/latest).
+2. Extract the ZIP file into your preferred folder.
+3. Run `Salys.exe`.
+
+### Install from PowerShell
+
+You can download the latest installer directly from PowerShell:
 
 ```powershell
 cargo run -p salys
@@ -36,23 +103,24 @@ Sin `-Test` no se ejecutan las pruebas. Solo el ejecutable: `cargo build --relea
 
 ## Inicio de sesión con Google
 
-Tus usuarios **no configuran nada**: solo pulsan "Iniciar sesión". Para ello tú, como autor de Salys,
-registras la app en Google **una sola vez** y esas credenciales van dentro del programa publicado.
+Google no permite que navegadores de terceros usen la sincronización de Chrome (la cerró en 2021).
+Salys sincroniza marcadores, historial y ajustes entre tus equipos con Salys, usando tu Google Drive.
+Las contraseñas y los datos que ya tienes en Chrome no se sincronizan (puedes importarlos).
 
-1. En https://console.cloud.google.com/ crea un proyecto y activa la **Google Drive API**.
-2. En "Google Auth Platform" completa la marca (nombre, correo, página y política de privacidad),
-   elige audiencia **Externa** y añade el permiso `drive.appdata` (no es un permiso sensible).
-3. Crea un **cliente OAuth** de tipo **App de escritorio** y descarga el JSON.
-4. Pulsa **Publicar app** (en modo "Prueba" solo entran los correos de prueba y la sesión caduca a los 7 días).
-   Para que Google muestre tu nombre y logo, completa la verificación de marca.
-5. En GitHub: Settings > Secrets and variables > Actions > New repository secret.
-   Nombre `GOOGLE_JSON`, valor: todo el contenido del JSON. Publica una etiqueta nueva.
+Para activarlo necesitas tus propias credenciales:
 
-Si compilas en tu equipo, guarda el archivo como `google.json` en la raíz antes de `build.ps1`.
-Sin credenciales, Salys solo ofrece entrar a los sitios de Google (Gmail, YouTube, Drive).
+1. Entra en https://console.cloud.google.com/ y crea un proyecto.
+2. Activa la **Google Drive API**.
+3. Configura la pantalla de consentimiento (tipo "Externo") y agrega tu correo como usuario de prueba.
+4. En Credenciales crea un **ID de cliente de OAuth** de tipo **App de escritorio** y descarga el JSON.
+5. Guárdalo como `google.json` junto a `Salys.exe` (o en la raíz del proyecto antes de compilar).
 
-Google no permite que otros navegadores usen la sincronización de Chrome. Salys sincroniza marcadores,
-historial y ajustes en el Drive de cada usuario; las contraseñas no se sincronizan.
+Varias cuentas: icono de cuenta > "Añadir otra cuenta". Cada una tiene su propio perfil (cookies,
+marcadores, historial y sincronización). Si la app está en modo "Prueba", agrega cada correo como
+usuario de prueba.
+
+En modo "Prueba" Google caduca la sesión de sincronización cada 7 días; para evitarlo, publica la app
+desde la pantalla de consentimiento. No subas `google.json` a repositorios públicos.
 
 ## Opcional
 
@@ -82,7 +150,7 @@ Necesitas un repositorio **público** en GitHub (sin `google.json`).
    Ajustes > Información > Buscar actualizaciones.
 
 Si compilas en tu equipo: `.\build.ps1 -Repo TU_USUARIO/Salys`.
-El `google.json` no viaja al repositorio: GitHub lo toma del secreto `GOOGLE_JSON`.
+El `google.json` no viaja al repositorio: ponlo junto a `Salys.exe` en cada equipo.
 
 ## Licencia
 
