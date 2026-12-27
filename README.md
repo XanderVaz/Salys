@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="images/banner.png" alt="Salys, navega sin límites" width="100%">
+  <img src="public/images/banner.png" alt="Salys, navega sin límites" width="100%">
 </p>
 
 <p align="center">
@@ -11,7 +11,7 @@
   <a href="../../releases/latest"><img src="https://img.shields.io/badge/Ver-todas%20las%20descargas-6d28d9?style=for-the-badge" alt="Ver descargas"></a>
 </p>
 
-![Página de inicio](images/inicio.png)
+![Página de inicio](public/images/inicio.png)
 
 ## Lo que trae
 
@@ -30,15 +30,15 @@
 
 | Tema oscuro | Pestañas verticales |
 |---|---|
-| ![Tema oscuro](images/oscuro.png) | ![Pestañas verticales](images/vertical.png) |
+| ![Tema oscuro](public/images/oscuro.png) | ![Pestañas verticales](public/images/vertical.png) |
 
 | Descargas | Panel de descargas |
 |---|---|
-| ![Descargas](images/descargas.png) | ![Panel de descargas](images/panel.png) |
+| ![Descargas](public/images/descargas.png) | ![Panel de descargas](public/images/panel.png) |
 
 | Menú | Temas |
 |---|---|
-| ![Menú](images/menu.png) | ![Temas](images/temas.png) |
+| ![Menú](public/images/menu.png) | ![Temas](public/images/temas.png) |
 
 ## Instalar
 
