@@ -53,9 +53,7 @@ impl App {
 
     pub(super) fn login(&mut self) {
         let Some(cfg) = google::config(&self.dir) else {
-            self.modals.push(Modal::Msg(
-                tr("Untuk masuk dengan Google, taruh file google.json di sebelah Salys.exe. Caranya ada di README.").into(),
-            ));
+            self.navigate("https://accounts.google.com/");
             return;
         };
         // As in Chrome, signing in turns synchronization on.
@@ -136,9 +134,9 @@ impl App {
                 tr("Menunggu di browser…").to_string(), tr("Selesaikan login di browser yang baru terbuka").to_string(), "Batal", Hit::Logout, false,
             ),
             _ => {
-                let ready = google::config(&self.dir).is_some();
-                let sub = if ready { tr("Nama dan foto profilmu tampil di Salys") } else { tr("Untuk sinkronisasi, taruh google.json di sebelah Salys.exe (lihat README).") };
-                (tr("Belum masuk").to_string(), sub.to_string(), if ready { "Masuk dengan Google" } else { "" }, Hit::Login, ready)
+                // Without sync credentials the button still signs in to Google's own sites.
+                let sub = if google::config(&self.dir).is_some() { "Nama dan foto profilmu tampil di Salys" } else { "Gmail, YouTube, dan Drive di Salys" };
+                (tr("Belum masuk").to_string(), tr(sub).to_string(), "Masuk dengan Google", Hit::Login, true)
             }
         };
         let bw = if label.is_empty() { 0 } else { c.text_width(tr(label), &self.fonts.semi) + s(40) };

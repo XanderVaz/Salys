@@ -457,6 +457,17 @@ impl View {
                         if flag(|p| on.HasLinkUri(p)) {
                             let url: String = read(|p| on.LinkUri(p)).into();
                             if url.starts_with("http") {
+                                // The engine's own "open in new window" would only give a tab: replace it.
+                                let mut n = 0u32;
+                                items.Count(&mut n)?;
+                                for i in (0..n).rev() {
+                                    let it = items.GetValueAtIndex(i)?;
+                                    if String::from(read(|p| it.Name(p))) == "openLinkInNewWindow" {
+                                        items.RemoveValueAtIndex(i)?;
+                                    }
+                                }
+                                add(0, crate::lang::tr("Buka tautan di jendela privat").into(), Ev::OpenPrivate, url.clone())?;
+                                add(0, crate::lang::tr("Buka tautan di jendela baru").into(), Ev::OpenWindow, url.clone())?;
                                 add(0, crate::lang::tr("Buka tautan di tab latar belakang").into(), Ev::OpenBack, url)?;
                             }
                         }

@@ -205,7 +205,8 @@ impl App {
     /// A tab arrives from another window.
     pub(super) fn join(&mut self, screen_x: i32, url: &str) {
         self.drop_hint(Some(screen_x));
-        let at = self.drop_at.take().unwrap_or(self.tabs.len());
+        // With side tabs a horizontal position says nothing: the tab goes to the end.
+        let at = self.drop_at.take().filter(|_| !self.set.side_tabs).unwrap_or(self.tabs.len());
         let i = self.add_tab(url, "");
         let t = self.tabs.remove(i);
         let at = at.min(self.tabs.len());

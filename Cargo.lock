@@ -56,12 +56,13 @@ dependencies = [
 
 [[package]]
 name = "salys"
-version = "1.2.5"
+version = "1.2.6"
 dependencies = [
  "serde",
  "serde_json",
  "webview2-com",
  "windows",
+ "windows-core",
  "winresource",
 ]
 

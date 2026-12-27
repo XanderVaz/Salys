@@ -36,24 +36,23 @@ Sin `-Test` no se ejecutan las pruebas. Solo el ejecutable: `cargo build --relea
 
 ## Inicio de sesión con Google
 
-Google no permite que navegadores de terceros usen la sincronización de Chrome (la cerró en 2021).
-Salys sincroniza marcadores, historial y ajustes entre tus equipos con Salys, usando tu Google Drive.
-Las contraseñas y los datos que ya tienes en Chrome no se sincronizan (puedes importarlos).
+Tus usuarios **no configuran nada**: solo pulsan "Iniciar sesión". Para ello tú, como autor de Salys,
+registras la app en Google **una sola vez** y esas credenciales van dentro del programa publicado.
 
-Para activarlo necesitas tus propias credenciales:
+1. En https://console.cloud.google.com/ crea un proyecto y activa la **Google Drive API**.
+2. En "Google Auth Platform" completa la marca (nombre, correo, página y política de privacidad),
+   elige audiencia **Externa** y añade el permiso `drive.appdata` (no es un permiso sensible).
+3. Crea un **cliente OAuth** de tipo **App de escritorio** y descarga el JSON.
+4. Pulsa **Publicar app** (en modo "Prueba" solo entran los correos de prueba y la sesión caduca a los 7 días).
+   Para que Google muestre tu nombre y logo, completa la verificación de marca.
+5. En GitHub: Settings > Secrets and variables > Actions > New repository secret.
+   Nombre `GOOGLE_JSON`, valor: todo el contenido del JSON. Publica una etiqueta nueva.
 
-1. Entra en https://console.cloud.google.com/ y crea un proyecto.
-2. Activa la **Google Drive API**.
-3. Configura la pantalla de consentimiento (tipo "Externo") y agrega tu correo como usuario de prueba.
-4. En Credenciales crea un **ID de cliente de OAuth** de tipo **App de escritorio** y descarga el JSON.
-5. Guárdalo como `google.json` junto a `Salys.exe` (o en la raíz del proyecto antes de compilar).
+Si compilas en tu equipo, guarda el archivo como `google.json` en la raíz antes de `build.ps1`.
+Sin credenciales, Salys solo ofrece entrar a los sitios de Google (Gmail, YouTube, Drive).
 
-Varias cuentas: icono de cuenta > "Añadir otra cuenta". Cada una tiene su propio perfil (cookies,
-marcadores, historial y sincronización). Si la app está en modo "Prueba", agrega cada correo como
-usuario de prueba.
-
-En modo "Prueba" Google caduca la sesión de sincronización cada 7 días; para evitarlo, publica la app
-desde la pantalla de consentimiento. No subas `google.json` a repositorios públicos.
+Google no permite que otros navegadores usen la sincronización de Chrome. Salys sincroniza marcadores,
+historial y ajustes en el Drive de cada usuario; las contraseñas no se sincronizan.
 
 ## Opcional
 
@@ -83,7 +82,7 @@ Necesitas un repositorio **público** en GitHub (sin `google.json`).
    Ajustes > Información > Buscar actualizaciones.
 
 Si compilas en tu equipo: `.\build.ps1 -Repo TU_USUARIO/Salys`.
-El `google.json` no viaja al repositorio: ponlo junto a `Salys.exe` en cada equipo.
+El `google.json` no viaja al repositorio: GitHub lo toma del secreto `GOOGLE_JSON`.
 
 ## Licencia
 

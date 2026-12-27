@@ -32,6 +32,14 @@ jobs:
             [IO.File]::WriteAllText("$PWD/$f", $re.Replace([IO.File]::ReadAllText("$PWD/$f"), "version = `"$v`"", 1))
           }
 
+      - name: Google sign-in credentials
+        shell: pwsh
+        env:
+          GOOGLE_JSON: ${{ secrets.GOOGLE_JSON }}
+        run: |
+          if ($env:GOOGLE_JSON) { [IO.File]::WriteAllText("$PWD/google.json", $env:GOOGLE_JSON) }
+          else { Write-Host "::warning::The GOOGLE_JSON secret is not set: this build has no Google sync." }
+
       - name: Test and build
         shell: pwsh
         env:

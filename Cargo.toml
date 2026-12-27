@@ -1,6 +1,6 @@
 [package]
 name = "salys"
-version = "1.2.5"
+version = "1.2.6"
 edition = "2021"
 description = "A light web browser for Windows, written in Rust"
 repository = "https://github.com/XanderVaz/Salys"  # activa las actualizaciones
@@ -12,8 +12,13 @@ members = ["setup"]
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 webview2-com = "0.39"
+windows-core = "0.62"
 windows = { version = "0.62", features = [
     "Wdk_System_SystemServices",
+    "Win32_System_Com_StructuredStorage",
+    "Win32_System_Memory",
+    "Win32_System_Ole",
+    "Win32_System_SystemServices",
     "Win32_Foundation",
     "Win32_Graphics_Dwm",
     "Win32_Graphics_Gdi",

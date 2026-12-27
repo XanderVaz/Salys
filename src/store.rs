@@ -58,6 +58,8 @@ pub struct Settings {
     pub awake: Vec<String>,
     /// Vertical tabs show only icons, and widen when the cursor touches them.
     pub side_slim: bool,
+    /// Color theme (index into SKINS); 0 = classic.
+    pub skin: u8,
     /// Target language for translation; empty = same as the interface.
     pub tr_lang: String,
     /// The translate button appears when text on a page is selected.
@@ -118,6 +120,7 @@ impl Default for Settings {
             home: HOME_DEFAULT,
             awake: Vec::new(),
             side_slim: false,
+            skin: 0,
             tr_lang: String::new(),
             tr_quick: false,
             ram_cache: false,

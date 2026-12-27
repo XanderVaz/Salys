@@ -31,6 +31,13 @@ impl App {
         }
     }
 
+    /// A link opened in a private window.
+    pub(super) fn private_window(&mut self, url: String) {
+        let was = std::mem::replace(&mut self.private, true);
+        self.new_window(Some(url));
+        self.private = was;
+    }
+
     /// Move a tab into a window of its own. The page is loaded again there.
     pub(super) fn detach(&mut self, id: u64) {
         let Some(i) = self.index(id) else { return };

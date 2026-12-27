@@ -451,21 +451,25 @@ impl App {
         self.show_pop(Pop { kind: Kind::Dls, sel: -1, tag: 11, w, h, small: None }, p);
     }
 
-    /// Row `n` of the drop-down and its button.
-    fn dl_pop_row(&self, n: usize, w: i32) -> (RECT, RECT) {
+    /// Row `n` of the drop-down, its main button, and the pause button left of it.
+    fn dl_pop_row(&self, n: usize, w: i32) -> (RECT, RECT, RECT) {
         let y = self.s(52) + n as i32 * self.s(60);
-        (rect(0, y, w, self.s(60)), rect(w - self.s(48), y + self.s(14), self.s(32), self.s(32)))
+        let button = |right: i32| rect(w - right, y + self.s(14), self.s(32), self.s(32));
+        (rect(0, y, w, self.s(60)), button(self.s(44)), button(self.s(80)))
     }
 
-    /// 2n = row n, 2n+1 = its button, 100 = "show all".
+    /// 3n = row n, 3n+1 = its button, 3n+2 = pause, 100 = "show all".
     pub(super) fn dl_pop_find(&self, x: i32, y: i32, w: i32, h: i32) -> i32 {
-        for n in 0..self.dl_recent().len() {
-            let (row, b) = self.dl_pop_row(n, w);
+        for (n, i) in self.dl_recent().into_iter().enumerate() {
+            let (row, b, pause) = self.dl_pop_row(n, w);
             if hit(&b, x, y) {
-                return 2 * n as i32 + 1;
+                return 3 * n as i32 + 1;
+            }
+            if matches!(self.dls[i].state, State::Run | State::Paused) && hit(&pause, x, y) {
+                return 3 * n as i32 + 2;
             }
             if hit(&row, x, y) {
-                return 2 * n as i32;
+                return 3 * n as i32;
             }
         }
         if x >= 0 && x < w && y >= h - self.s(48) && y < h { 100 } else { -1 }
@@ -480,14 +484,13 @@ impl App {
             }
             return;
         }
-        let Some(&i) = self.dl_recent().get(at as usize / 2) else { return };
-        let state = self.dls[i].state;
-        let button = at % 2 == 1;
-        let act = match (state, button) {
-            (State::Run | State::Paused, true) => 2,
-            (State::Done, true) => 3,
-            (State::Done, false) => 0,
-            (State::Stopped, true) => 4,
+        let Some(&i) = self.dl_recent().get(at as usize / 3) else { return };
+        let act = match (self.dls[i].state, at % 3) {
+            (State::Run | State::Paused, 2) => 1,
+            (State::Run | State::Paused, 1) => 2,
+            (State::Done, 1) => 3,
+            (State::Done, 0) => 0,
+            (State::Stopped, 1) => 4,
             _ => return,
         };
         if matches!(act, 0 | 3) {
@@ -508,20 +511,26 @@ impl App {
         }
         for (n, &i) in list.iter().enumerate() {
             let d = &self.dls[i];
-            let (row, b) = self.dl_pop_row(n, w);
-            if sel == 2 * n as i32 || sel == 2 * n as i32 + 1 {
+            let (row, b, pause) = self.dl_pop_row(n, w);
+            let going = matches!(d.state, State::Run | State::Paused);
+            if sel >= 3 * n as i32 && sel < 3 * n as i32 + 3 {
                 c.fill(&row, k.hover);
             }
             let cat = &CATS[category(&d.name())];
             c.text(cat.1, &rect(s(14), row.top + s(14), s(32), s(32)), &self.fonts.icon, cat.2, CENTER);
-            c.text(&d.name(), &rect(s(56), row.top + s(8), w - s(112), s(22)), &self.fonts.bold, k.text, LEFT);
-            c.text(&d.info(), &rect(s(56), row.top + s(30), w - s(112), s(18)), &self.fonts.small, k.dim, LEFT);
+            c.text(&d.name(), &rect(s(56), row.top + s(8), w - s(if going { 148 } else { 112 }), s(22)), &self.fonts.bold, k.text, LEFT);
+            c.text(&d.info(), &rect(s(56), row.top + s(30), w - s(if going { 148 } else { 112 }), s(18)), &self.fonts.small, k.dim, LEFT);
             let glyph = match d.state { State::Done => "\u{E8B7}", _ => "\u{E711}" };
-            if sel == 2 * n as i32 + 1 {
+            if sel == 3 * n as i32 + 1 {
                 c.round(&b, s(16), 0xff00_0000 | k.field);
             }
             c.text(glyph, &b, &self.fonts.icon, k.dim, CENTER);
-            if matches!(d.state, State::Run | State::Paused) {
+            if going {
+                if sel == 3 * n as i32 + 2 {
+                    c.round(&pause, s(16), 0xff00_0000 | k.field);
+                }
+                let glyph = if d.state == State::Paused { "\u{E768}" } else { "\u{E769}" };
+                c.text(glyph, &pause, &self.fonts.icon, self.ac(), CENTER);
                 c.fill(&rect(s(56), row.bottom - s(8), w - s(112), s(3)), k.hover);
                 c.fill(&rect(s(56), row.bottom - s(8), ((w - s(112)) as f32 * d.part()) as i32, s(3)), self.ac());
             }

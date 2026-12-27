@@ -38,6 +38,10 @@ mod ui;
 mod sync;
 #[path = "multi.rs"]
 mod multi;
+#[path = "droplink.rs"]
+mod droplink;
+#[path = "railtip.rs"]
+mod railtip;
 #[path = "tabops.rs"]
 mod tabops;
 #[path = "homebox.rs"]
@@ -168,6 +172,8 @@ pub enum Ev {
     DropHint(Option<i32>),
     Join(i32, String),
     CheckUpdate,
+    OpenWindow(u64, String),
+    OpenPrivate(u64, String),
     NewTabRight(u64),
     ReloadTab(u64),
     CloseRight(u64),
@@ -370,7 +376,7 @@ enum Hit {
     Tab(u64), TabClose(u64), TabAudio(u64), NewTab, Back, Forward, Reload, Home, Star, Reader, Translate, Media, Menu, Omni, Tool(u8),
     Mark(usize), Folder(usize), MoreMarks(usize), Wall, Row(usize), RowDel(usize), ClearHistory, AddMark,
     Close, Max, Min, Meter, Burn, Shield, Nav(usize), Set(u8, u8), Group(u8),
-    Downloads, PickDns, Upgrade, NoNews, Dl(usize, u8), Ext(usize, u8), Intro(u8), Login, Logout, Me, DrawerOpen, DrawerShut, Scrollbar, DlCat(u8), DlSearch, DlClear, DlFolder, HomeSearch, HomePlus, HomeMic, HomeLens, HomeAi,
+    Downloads, PickDns, Upgrade, NoNews, Dl(usize, u8), Ext(usize, u8), Intro(u8), Login, Logout, Me, DrawerOpen, DrawerShut, Scrollbar, DlCat(u8), DlSearch, DlClear, DlFolder, SideToggle, HomeSearch, HomePlus, HomeMic, HomeLens, HomeAi,
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -481,7 +487,32 @@ struct Colors { frame: u32, bar: u32, field: u32, text: u32, dim: u32, hover: u3
 
 /// Colors of the bar, cards, and background for one theme: a neutral base mixed with the theme's own color. Light
 /// mode is deliberately soft gray instead of white, so that it does not glare.
-fn colors(_theme: usize, dark: bool, black: bool) -> Colors {
+/// Color themes: (name, accent, second accent, tint of the window). The first is the plain Chrome look.
+pub const SKINS: [(&str, u32, u32, u32); 7] = [
+    ("Klasik", 0x1a73e8, 0x4c8df6, 0),
+    ("Samudra", 0x0369a1, 0x22b8cf, 0x0284c7),
+    ("Hutan", 0x2b7a46, 0x5cb85c, 0x2f9e5b),
+    ("Senja", 0xd9480f, 0xf59f00, 0xf76707),
+    ("Lavender", 0x6741d9, 0xa78bfa, 0x7c4dff),
+    ("Mawar", 0xc2255c, 0xf06595, 0xe64980),
+    ("Toska", 0x0b7f7a, 0x2ec4b6, 0x0fa39b),
+];
+
+/// A theme tints the classic light or dark colors.
+fn colors(skin: usize, dark: bool, black: bool) -> Colors {
+    let mut k = plain_colors(dark, black);
+    if let Some(&(_, _, _, tint)) = SKINS.get(skin).filter(|_| skin > 0) {
+        let mix = |c: &mut u32, light: f32, night: f32| *c = ui::lerp(*c, tint, if dark { night } else { light });
+        mix(&mut k.frame, 0.28, 0.24);
+        mix(&mut k.bar, 0.07, 0.18);
+        mix(&mut k.field, 0.08, 0.13);
+        mix(&mut k.hover, 0.18, 0.24);
+        mix(&mut k.page, 0.04, 0.09);
+    }
+    k
+}
+
+fn plain_colors(dark: bool, black: bool) -> Colors {
     if black {
         Colors { frame: 0, bar: 0x121212, field: 0x1f1f1f, text: 0xe8eaed, dim: 0x9aa0a6, hover: 0x333437, page: 0 }
     } else if dark {
@@ -533,6 +564,9 @@ pub struct App {
     drawer_at: Instant,
     /// Dragging the scroll bar: where it started (mouse y, scroll position).
     bar_drag: Option<(i32, i32)>,
+    /// Tooltip of the icon-only side bar, and the tab it names.
+    tip: HWND,
+    tip_for: u64,
     /// The input box is inside the search box of the new tab page.
     home_typing: bool,
     /// Downloads page: file type shown, and what was typed into the search box.
@@ -796,7 +830,7 @@ impl App {
         let (tr_tx, tr_rx) = std::sync::mpsc::channel();
         let (media_tx, media_rx) = std::sync::mpsc::channel();
         let mut app = Self {
-            hwnd, edit, popup, private, set, marks, secondary: false, split: None, seen_files: [None; 5], bar_drag: None, home_typing: false, dl_cat: 0, dl_filter: String::new(), tabdrag: None, drop_at: None, drawer: false, drawer_at: Instant::now() - Duration::from_secs(1),
+            hwnd, edit, popup, private, set, marks, secondary: false, split: None, seen_files: [None; 5], bar_drag: None, tip: HWND::default(), tip_for: 0, home_typing: false, dl_cat: 0, dl_filter: String::new(), tabdrag: None, drop_at: None, drawer: false, drawer_at: Instant::now() - Duration::from_secs(1),
             mark_dir: String::new(),
             mark_for: 0,
             last_row: std::cell::Cell::new((i32::MIN, 0)),
@@ -929,6 +963,7 @@ impl App {
         }
         self.activate(self.active);
         self.mark_joinable();
+        self.accept_links();
         if !self.private && !self.set.welcomed {
             self.intro_start();
         }
@@ -940,7 +975,7 @@ impl App {
         v * self.dpi / 96
     }
     fn col(&self) -> Colors {
-        colors(self.set.accent, self.dark, self.black())
+        colors(self.set.skin as usize, self.dark, self.black())
     }
     fn black(&self) -> bool {
         self.set.mode == 3
@@ -1081,7 +1116,8 @@ impl App {
 
     /// The cursor entered or left the compact side tabs. Delayed briefly to avoid flicker.
     fn side_hover(&mut self, on: bool) {
-        let on = on && self.set.side_slim && self.set.side_tabs;
+        // The icon rail shows tooltips; it no longer widens when the cursor passes over it.
+        let on = on && self.side_open;
         if on != self.side_hot {
             self.side_hot = on;
             unsafe { SetTimer(Some(self.hwnd), 5, if on { 140 } else { 260 }, None) };
@@ -1852,6 +1888,8 @@ impl App {
                 self.open_with(&u, burn);
             }
             Ev::OpenBack(id, u) => self.open_back(id, &u),
+            Ev::OpenWindow(_, u) => self.new_window(Some(u)),
+            Ev::OpenPrivate(_, u) => self.private_window(u),
             Ev::Search(id, t) => {
                 let u = store::search(&t, self.set.engine);
                 self.handle(Ev::OpenTab(id, u));
@@ -2130,10 +2168,14 @@ impl App {
             }
             Ev::MouseDown(x, y, b) => self.mouse_down(x, y, b),
             Ev::MouseUp(x, y) => self.mouse_up(x, y),
-            Ev::MouseMove(x, y, left) => paint = self.mouse_move(x, y, left),
+            Ev::MouseMove(x, y, left) => {
+                paint = self.mouse_move(x, y, left);
+                self.rail_tip();
+            }
             Ev::MouseLeave => {
                 self.side_hover(false);
                 paint = self.hover.take().is_some();
+                self.rail_tip();
             }
             Ev::Pip(id, on, off) => {
                 if let Some(i) = self.index(id) {
@@ -2991,6 +3033,7 @@ impl App {
         if resized {
             self.content = content;
         }
+        droplink::ZONE.set((self.chrome_h(), self.side_w(r.right)));
         let web = self.web_rect();
         let panes = self.panes();
         if let Some((l, r)) = panes {
@@ -3353,6 +3396,12 @@ impl App {
             Hit::DlClear => self.dl_clear(),
             Hit::DlFolder => self.dl_folder(),
             Hit::Scrollbar => {}
+            Hit::SideToggle => {
+                self.set.side_slim = !self.set.side_slim;
+                (self.side_open, self.side_hot) = (false, false);
+                self.save_settings();
+                self.sync();
+            }
             Hit::HomeSearch => self.focus_home(),
             Hit::HomePlus => self.open_add_mark(),
             Hit::HomeMic => self.dictate(),
@@ -3414,7 +3463,7 @@ impl App {
             return self.tab_move(x, y);
         }
         if let (true, Some(Hit::Tab(id))) = (left, self.pressed) {
-            let at = if self.set.side_tabs { (y - self.content.top - self.s(46) + self.side_scroll).max(0) / self.s(37) } else { (x - self.s(10)) / self.tab_w.max(1) };
+            let at = if self.set.side_tabs { (y - self.content.top - self.s(84) + self.side_scroll).max(0) / self.s(37) } else { (x - self.s(10)) / self.tab_w.max(1) };
             let to = at.clamp(0, self.tabs.len() as i32 - 1) as usize;
             if let Some(from) = self.index(id).filter(|f| *f != to) {
                 let t = self.tabs.remove(from);

@@ -63,6 +63,7 @@ const SLEEP: u8 = 3;
 const DISCARD: u8 = 4;
 pub(super) const ENGINE: u8 = 5;
 const TOGGLE: u8 = 6;
+const SKIN: u8 = 14;
 const BUTTON: u8 = 7;
 /// Toolbar buttons that can be hidden: icon and name. `Settings::tools` depends on this order, so do not change it.
 pub(super) const TOOLS: [(&str, &str); 12] = [
@@ -179,8 +180,16 @@ pub(super) fn toggles(s: &Settings) -> [bool; TOGGLES] {
 
 impl App {
     pub(super) fn grad(&self) -> (u32, u32) {
-        let a = THEMES[self.set.accent.min(THEMES.len() - 1)];
-        (op(a.1), op(a.2))
+        match self.set.skin as usize {
+            0 => {
+                let a = THEMES[self.set.accent.min(THEMES.len() - 1)];
+                (op(a.1), op(a.2))
+            }
+            n => {
+                let a = SKINS[n.min(SKINS.len() - 1)];
+                (op(a.1), op(a.2))
+            }
+        }
     }
     /// Plain accent color for text and icons.
     pub(super) fn ac(&self) -> u32 {
@@ -1019,7 +1028,7 @@ impl App {
         let s = move |v: i32| v * dpi / 96;
         let base = if self.private { lerp(k.bar, 0x4a2a86, 0.45) } else { k.bar };
         c.fill(&rect(0, 0, buf.w, buf.h), base);
-        let (w, step, top) = (buf.w - s(16), s(37), s(46));
+        let (w, step, top) = (buf.w - s(16), s(37), s(84));
         enum Slot { Head(u8), Tab(usize) }
         let mut slots: Vec<Slot> = Vec::new();
         let mut prev = 0u8;
@@ -1055,7 +1064,13 @@ impl App {
         }
         // The header is drawn last so that scrolled tabs do not show through it.
         c.fill(&rect(0, 0, buf.w, top), base);
-        let r = rect(s(8), s(6), w, s(33));
+        // Collapse to the icon rail, or expand it again.
+        let toggle = rect(if w > s(100) { buf.w - s(42) } else { (buf.w - s(34)) / 2 }, s(6), s(34), s(33));
+        self.button(&c, toggle, "\u{E700}", Hit::SideToggle, true, None);
+        if let Some(h) = self.hits.last_mut() {
+            (h.0.top, h.0.bottom) = (toggle.top + dy, toggle.bottom + dy);
+        }
+        let r = rect(s(8), s(44), w, s(33));
         let real = RECT { top: r.top + dy, bottom: r.bottom + dy, ..r };
         self.hits.iter_mut().filter(|(_, h)| matches!(h, Hit::Tab(_) | Hit::TabClose(_) | Hit::TabAudio(_) | Hit::Group(_))).for_each(|(r, _)| r.top = r.top.max(dy + top));
         let g = self.glow(Hit::NewTab);
@@ -1293,7 +1308,7 @@ impl App {
         let s = move |v: i32| v * dpi / 96;
         let area = self.content;
         let ac = self.ac();
-        c.fill(&area, if self.dark { k.page } else { 0xf8f9fa });
+        c.fill(&area, if self.dark || self.set.skin > 0 { k.page } else { 0xf8f9fa });
 
         let wide = area.right >= s(820);
         let nw = if wide { s(250) } else { 0 };
@@ -1377,6 +1392,34 @@ impl App {
             3 => {
                 self.mode_row(&c, row(y));
                 y += rh;
+                // Theme swatches: beside the label, or below it in a narrow window.
+                let each = s(68);
+                let all = each * SKINS.len() as i32;
+                let beside = w >= all + s(110);
+                let per = if beside { SKINS.len() as i32 } else { ((w - s(20)) / each).max(1) };
+                let lines = (SKINS.len() as i32 + per - 1) / per;
+                let hr = rect(x, y, w, lines * s(72) + s(if beside { 20 } else { 48 }));
+                self.row_card(&c, hr, "", "", right, 0.0);
+                c.text(tr("Tema"), &rect(x + s(18), y + s(if beside { 30 } else { 10 }), s(90), s(24)), &self.fonts.bold, k.text, LEFT);
+                for (i, skin) in SKINS.iter().enumerate() {
+                    let (col, line) = (i as i32 % per, i as i32 / per);
+                    let bx = if beside { right - all + col * each } else { x + s(10) + col * each };
+                    let by = y + s(if beside { 10 } else { 40 }) + line * s(72);
+                    let cell = rect(bx, by, each, s(68));
+                    let hit = Hit::Set(SKIN, i as u8);
+                    let dot = rect(bx + (each - s(40)) / 2, by + s(2), s(40), s(40));
+                    if self.set.skin as usize == i || self.glow(hit) > 0.0 {
+                        c.round(&inset(&dot, -s(3)), s(23), op(if self.set.skin as usize == i { skin.1 } else { k.hover }));
+                        c.round(&inset(&dot, -s(1)), s(21), op(k.bar));
+                    }
+                    c.round(&dot, s(20), op(skin.1));
+                    c.round(&inset(&dot, s(11)), s(9), op(skin.2));
+                    c.text(tr(skin.0), &rect(bx, by + s(46), each, s(18)), &self.fonts.small, k.text, CENTER);
+                    if cell.bottom > area.top && cell.top < area.bottom {
+                        self.hits.push((cell, hit));
+                    }
+                }
+                y += hr.bottom - hr.top;
                 self.toggle_row(&c, row(y), "Gelapkan situs", "Situs tanpa mode gelap ikut gelap selama Salys memakai warna gelap", 15);
                 y += rh;
                 let sel = SCALES.iter().position(|v| *v == self.set.scale).unwrap_or(1);
@@ -1742,6 +1785,11 @@ impl App {
             }
             UNWAKE => {}
             DNSKEY => self.pick_dns(i),
+            SKIN => {
+                self.set.skin = v.min(SKINS.len() as u8 - 1);
+                self.apply_mode();
+                self.save_settings();
+            }
             MODE => {
                 self.set.mode = v;
                 self.apply_mode();
@@ -2027,7 +2075,8 @@ impl App {
                         v.push(item("\u{E77B}", "Akun Google kamu", "", Some(Ev::OpenMark("https://myaccount.google.com/".into()))));
                         v.push(item("\u{E7E8}", "Keluar dari akun", "", Some(Ev::SignOut)));
                     } else {
-                        v.push(item("\u{E895}", "Masuk dan sinkronkan", "", Some(Ev::SignIn)));
+                        let sync = crate::google::config(&self.dir).is_some();
+                        v.push(item("\u{E895}", if sync { "Masuk dan sinkronkan" } else { "Masuk ke situs Google" }, "", Some(Ev::SignIn)));
                     }
                     v.push(sep());
                     // The other accounts, each with its own profile.

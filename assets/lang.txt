@@ -540,3 +540,8 @@ Tentang Salys|About Salys|Información de Salys|About Salys|About Salys|About Sa
 Simpan halaman|Save page as|Guardar página como|Save page as|Save page as|Save page as
 Alat pengembang|Developer tools|Herramientas para desarrolladores|Developer tools|Developer tools|Developer tools
 Untuk sinkronisasi, taruh google.json di sebelah Salys.exe (lihat README).|To sync, put google.json next to Salys.exe (see the README).|Para sincronizar, pon google.json junto a Salys.exe (ver README).|To sync, put google.json next to Salys.exe (see the README).|To sync, put google.json next to Salys.exe (see the README).|To sync, put google.json next to Salys.exe (see the README).
+Buka tautan di jendela baru|Open link in new window|Abrir enlace en una ventana nueva|Open link in new window|Open link in new window|Open link in new window
+Buka tautan di jendela privat|Open link in private window|Abrir enlace en una ventana privada|Open link in private window|Open link in private window|Open link in private window
+Klasik|Classic|Clásico|Classic|Classic|Classic
+Lavender|Lavender|Lavanda|Lavender|Lavender|Lavender
+Toska|Teal|Turquesa|Teal|Teal|Teal
