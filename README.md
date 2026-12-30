@@ -21,6 +21,7 @@
 | 🔎 **Inicio** | Buscador con sugerencias, Modo IA, Lens, dictado y accesos directos propios |
 | ⭐ **Marcadores** | Barra con carpetas; arrastra para ordenar o guardar dentro |
 | ⬇️ **Descargas** | Panel rápido con pausa y página con filtros por tipo de archivo |
+| 🧮 **Barra de direcciones** | Calculadora integrada, búsqueda en el historial y lista de todas las pestañas |
 | 🎨 **Temas** | Claro, oscuro o sistema, con 7 colores |
 | 🛡️ **Privacidad** | Bloqueo de anuncios y rastreadores, ventana privada y borrado de datos |
 | ☁️ **Cuenta de Google** | Marcadores, historial y ajustes en tu propio Google Drive, en las versiones que lo incluyan |
@@ -55,6 +56,8 @@
 | `Ctrl+Shift+N` | Ventana privada |
 | `Ctrl+Shift+T` | Reabrir pestaña cerrada |
 | `Ctrl+H` / `Ctrl+J` | Historial / descargas |
+| `Ctrl+Shift+A` | Ver todas las pestañas |
+| `Ctrl+Shift+D` | Guardar todas las pestañas en una carpeta |
 | `Ctrl+Shift+Supr` | Borrar datos de navegación |
 
 ## Licencia
